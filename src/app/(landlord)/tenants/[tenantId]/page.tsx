@@ -16,6 +16,8 @@ import { QuitNoticeIssueCard } from "@/components/quit-notices/quit-notice-issue
 import { OnboardingInviteCard } from "@/components/tenant/onboarding-invite-card";
 import { TenantActivationInviteCard } from "@/components/tenant/tenant-activation-invite-card";
 import { TenantReviewCard } from "@/components/tenant/tenant-review-card";
+import { TenantContactForm } from "@/components/tenant/tenant-contact-form";
+import { updateTenantContactAction } from "@/actions/tenants.actions";
 import { LandlordTenancyChargePanel } from "@/components/tenancy/landlord-tenancy-charge-panel";
 import { LandlordTenancyChargeList } from "@/components/tenancy/landlord-tenancy-charge-list";
 import { TenancyAgreementDocumentCard } from "@/components/tenancy/tenancy-agreement-document-card";
@@ -100,8 +102,7 @@ function getExistingTenantClaimId(
   }
 
   const value =
-    answers.existing_tenant_claim_id ??
-    answers.source_existing_tenant_claim_id;
+    answers.existing_tenant_claim_id ?? answers.source_existing_tenant_claim_id;
 
   return typeof value === "string" && value.trim() ? value : null;
 }
@@ -111,7 +112,7 @@ function isExistingTenantRecord(
 ) {
   return Boolean(
     answers?.source === "existing_tenant_claim" ||
-      getExistingTenantClaimId(answers),
+    getExistingTenantClaimId(answers),
   );
 }
 
@@ -233,9 +234,9 @@ export default async function TenantDetailPage({
 
   const shouldShowPaymentLockedNotice = Boolean(
     activeTenancy &&
-      hasOutstandingBalance &&
-      !agreementRequirementSatisfied &&
-      !existingTenantRecord,
+    hasOutstandingBalance &&
+    !agreementRequirementSatisfied &&
+    !existingTenantRecord,
   );
 
   const canCreateTenancyRecord =
@@ -340,7 +341,7 @@ export default async function TenantDetailPage({
       RENT_PAYMENT_FREQUENCY_LABELS[activeTenancy.payment_frequency];
     const rentDueDate = hasOutstandingBalance
       ? activeTenancy.current_period_start
-      : (activeTenancy.next_rent_charge_date);
+      : activeTenancy.next_rent_charge_date;
 
     return (
       <div className="mx-auto w-full max-w-3xl">
@@ -371,19 +372,25 @@ export default async function TenantDetailPage({
                 </p>
               </div>
               <div className="rounded-button bg-background p-4">
-                <p className="text-sm font-bold text-text-muted">Rent collection</p>
+                <p className="text-sm font-bold text-text-muted">
+                  Rent collection
+                </p>
                 <p className="mt-1 text-lg font-black text-text-strong">
                   {frequencyLabel}
                 </p>
               </div>
               <div className="rounded-button bg-background p-4">
-                <p className="text-sm font-bold text-text-muted">Original move-in date</p>
+                <p className="text-sm font-bold text-text-muted">
+                  Original move-in date
+                </p>
                 <p className="mt-1 text-lg font-black text-text-strong">
                   {formatDate(activeTenancy.start_date)}
                 </p>
               </div>
               <div className="rounded-button bg-background p-4">
-                <p className="text-sm font-bold text-text-muted">Rent due date</p>
+                <p className="text-sm font-bold text-text-muted">
+                  Rent due date
+                </p>
                 <p className="mt-1 text-lg font-black text-text-strong">
                   {formatDate(rentDueDate)}
                 </p>
@@ -449,13 +456,17 @@ export default async function TenantDetailPage({
             <div className="space-y-5 border-t border-border-soft p-5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-button bg-background p-4">
-                  <p className="text-sm font-bold text-text-muted">Phone number</p>
+                  <p className="text-sm font-bold text-text-muted">
+                    Phone number
+                  </p>
                   <p className="mt-1 font-black text-text-strong">
                     {tenant.phone_number}
                   </p>
                 </div>
                 <div className="rounded-button bg-background p-4">
-                  <p className="text-sm font-bold text-text-muted">Occupation</p>
+                  <p className="text-sm font-bold text-text-muted">
+                    Occupation
+                  </p>
                   <p className="mt-1 font-black text-text-strong">
                     {tenant.occupation || "Not provided"}
                   </p>
@@ -490,7 +501,9 @@ export default async function TenantDetailPage({
 
               {tenant.landlord_notes ? (
                 <div className="rounded-button bg-background p-4">
-                  <p className="text-sm font-bold text-text-muted">Private note</p>
+                  <p className="text-sm font-bold text-text-muted">
+                    Private note
+                  </p>
                   <p className="mt-1 text-sm font-semibold leading-6 text-text-normal">
                     {tenant.landlord_notes}
                   </p>
@@ -570,6 +583,19 @@ export default async function TenantDetailPage({
               </div>
             </CardContent>
           </Card>
+
+          {!shouldShowKycReview ? (
+            <SectionCard
+              title="Edit tenant contact details"
+              description="Update the tenant’s name or phone number without changing their property or unit."
+            >
+              <TenantContactForm
+                action={updateTenantContactAction.bind(null, tenant.id)}
+                fullName={tenant.full_name}
+                phoneNumber={tenant.phone_number}
+              />
+            </SectionCard>
+          ) : null}
 
           {shouldShowKycReview ? (
             <TenantReviewCard

@@ -1017,3 +1017,76 @@ export async function renderPublicGeneratedReceiptPdf(
 ) {
   return renderToBuffer(<PublicReceiptPdfDocument receipt={receipt} />);
 }
+
+export async function renderLandlordRentReceiptPdf(params: {
+  payment: RentPaymentRow;
+  landlord: { fullName: string; phoneNumber: string | null };
+  breakdown: RentReceiptPaymentBreakdown;
+}) {
+  const { payment, landlord, breakdown } = params;
+  const property = payment.tenancies?.units?.properties;
+  const periodStart =
+    payment.payment_for_period_start ?? payment.payment_date.slice(0, 10);
+  const periodEnd =
+    payment.payment_for_period_end ?? payment.payment_date.slice(0, 10);
+  const rentAmount = Number(payment.amount_paid);
+  const balanceOutstanding = Math.max(0, Number(payment.balance_after));
+  const receipt: PublicGeneratedReceiptRow = {
+    id: payment.id,
+    lead_id: null,
+    owner_profile_id: payment.landlord_id,
+    existing_property_id: property?.id ?? null,
+    existing_tenant_id: payment.tenant_id,
+    existing_payment_id: payment.id,
+    landlord_full_name: landlord.fullName,
+    landlord_phone_number: landlord.phoneNumber ?? "",
+    landlord_email: null,
+    tenant_full_name: payment.tenants?.full_name ?? "Tenant",
+    tenant_phone_number: payment.tenants?.phone_number ?? "",
+    property_name: property?.property_name ?? null,
+    property_address: property?.address ?? "",
+    unit_identifier: payment.tenancies?.units?.unit_identifier ?? null,
+    city_state: "",
+    rent_amount: rentAmount,
+    currency_code: payment.currency_code,
+    payment_date: payment.payment_date.slice(0, 10),
+    rent_period_start: periodStart,
+    rent_period_end: periodEnd,
+    rent_duration_months: Math.max(
+      1,
+      (new Date(periodEnd).getUTCFullYear() -
+        new Date(periodStart).getUTCFullYear()) *
+        12 +
+        new Date(periodEnd).getUTCMonth() -
+        new Date(periodStart).getUTCMonth() +
+        1,
+    ),
+    payment_method: payment.payment_method,
+    payment_reference: payment.payment_reference,
+    receipt_number: payment.receipt_number ?? `REC-${payment.id.slice(0, 8)}`,
+    receipt_snapshot: {
+      payment: {
+        total_rent_due: rentAmount + balanceOutstanding,
+        balance_outstanding: balanceOutstanding,
+      },
+    },
+    pdf_path: payment.receipt_path,
+    watermark_status: "removed",
+    document_status: "stored",
+    whatsapp_message: null,
+    download_token_hash: null,
+    download_token_expires_at: null,
+    claim_token_hash: null,
+    claim_token_expires_at: null,
+    metadata: {
+      receipt_tier: "paid",
+      total_paid_amount: breakdown.totalPaidAmount,
+      bopa_service_fee_amount: breakdown.bopaServiceFeeAmount,
+      bopa_service_fee_percentage: breakdown.feePercentage,
+    },
+    created_at: payment.created_at,
+    updated_at: payment.created_at,
+    claimed_at: null,
+  };
+  return renderToBuffer(<PublicReceiptPdfDocument receipt={receipt} />);
+}

@@ -3,11 +3,15 @@
 import { useActionState } from "react";
 import { ExternalLink, FileText } from "lucide-react";
 import {
+  deleteTenantAction,
   approveTenantAction,
   rejectTenantAction,
+  updateTenantContactAction,
   waitlistTenantAction,
 } from "@/actions/tenants.actions";
 import { initialTenantActionState } from "@/actions/tenant.state";
+import { DeleteTenantReviewButton } from "@/components/tenant/delete-tenant-review-button";
+import { TenantContactForm } from "@/components/tenant/tenant-contact-form";
 import { ActionResultToast } from "@/components/ui/action-result-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -258,6 +262,14 @@ export function TenantReviewCard({
         ) : null}
 
         <div className="space-y-5">
+          {canReview ? (
+            <TenantContactForm
+              action={updateTenantContactAction.bind(null, tenant.id)}
+              fullName={tenant.full_name}
+              phoneNumber={tenant.phone_number}
+            />
+          ) : null}
+
           <div>
             <h3 className="text-sm font-extrabold text-text-strong">
               Tenant information
@@ -328,6 +340,11 @@ export function TenantReviewCard({
 
           {canReview ? (
             <div className="space-y-4">
+              <DeleteTenantReviewButton
+                action={deleteTenantAction}
+                recordId={tenant.id}
+                fieldName="tenantId"
+              />
               <div className="grid gap-4 lg:grid-cols-2">
                 <form action={approveFormAction}>
                   <input type="hidden" name="tenantId" value={tenant.id} />
@@ -344,6 +361,7 @@ export function TenantReviewCard({
                     label="Reason for rejection"
                     name="reason"
                     placeholder="Example: ID details could not be verified."
+                    helperText="Rejecting permanently deletes this tenant and their submitted information."
                     error={rejectState.fieldErrors?.reason?.[0]}
                     required
                   />
@@ -354,7 +372,7 @@ export function TenantReviewCard({
                     isLoading={isRejecting}
                     fullWidth
                   >
-                    Reject tenant
+                    Reject and delete tenant
                   </Button>
                 </form>
               </div>

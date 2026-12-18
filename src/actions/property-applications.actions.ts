@@ -2,14 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import type { TenantActionState } from "@/actions/tenants.actions";
 import type { PropertyApplicationDecisionActionState } from "@/actions/property-applications.state";
 import { errorResult } from "@/server/errors/result";
 import {
   acceptPropertyApplicationForCurrentLandlord,
   markAcceptedPropertyApplicationRejectedByTenant,
   rejectPropertyApplicationForCurrentLandlord,
+  updatePropertyApplicationContactForCurrentLandlord,
   waitlistPropertyApplicationForCurrentLandlord,
 } from "@/server/services/property-application-review.service";
+import { updateTenantContactSchema } from "@/server/validators/tenant.schema";
 
 const decisionSchema = z.object({
   applicationId: z.string().uuid(),
@@ -23,6 +26,10 @@ const tenantRejectionSchema = z.object({
     .trim()
     .min(3, "Enter why the tenant rejected this apartment.")
     .max(500),
+});
+
+const applicationContactSchema = updateTenantContactSchema.extend({
+  applicationId: z.string().uuid(),
 });
 
 function parseDecisionForm(formData: FormData) {
@@ -56,6 +63,45 @@ export async function acceptPropertyApplicationAction(
       ok: true,
       message:
         "Application accepted. The tenant has been added to your tenant pipeline.",
+    };
+  } catch (error) {
+    const result = errorResult(error);
+
+    return {
+      ok: false,
+      message: result.message,
+      fieldErrors: "fieldErrors" in result ? result.fieldErrors : undefined,
+    };
+  }
+}
+
+export async function updatePropertyApplicationContactAction(
+  _previousState: TenantActionState,
+  formData: FormData,
+): Promise<TenantActionState> {
+  try {
+    const parsed = applicationContactSchema.parse({
+      applicationId: formData.get("applicationId"),
+      fullName: formData.get("fullName"),
+      phoneNumber: formData.get("phoneNumber"),
+    });
+
+    const result = await updatePropertyApplicationContactForCurrentLandlord(
+      parsed.applicationId,
+      parsed,
+    );
+
+    revalidatePath("/applications");
+    revalidatePath("/tenants");
+    revalidatePath("/overview");
+
+    if (result.convertedTenantId) {
+      revalidatePath(`/tenants/${result.convertedTenantId}`);
+    }
+
+    return {
+      ok: true,
+      message: "Tenant contact details saved.",
     };
   } catch (error) {
     const result = errorResult(error);

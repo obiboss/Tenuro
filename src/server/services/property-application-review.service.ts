@@ -12,6 +12,7 @@ import { getPropertyById } from "@/server/repositories/properties.repository";
 import {
   getPropertyApplicationById,
   getTenantKycProfileById,
+  updateTenantKycProfileContact,
   updatePropertyApplicationStatus,
 } from "@/server/repositories/tenant-applications.repository";
 import {
@@ -19,6 +20,7 @@ import {
   getTenantById,
   getTenantBySourcePropertyApplicationId,
   markTenantRejectedAfterInspection,
+  updateTenant,
   type TenantIdType,
 } from "@/server/repositories/tenants.repository";
 import { getActiveTenancyForUnit } from "@/server/repositories/tenancies.repository";
@@ -32,6 +34,7 @@ import { createSupabaseServerClient } from "@/server/supabase/server";
 import { requireLandlordPlatformOperator } from "@/server/services/auth.service";
 import { writeAuditLog } from "@/server/services/audit-log.service";
 import { queueLandlordPreparedWhatsappNotification } from "@/server/services/notification-queue.service";
+import { normalisePhoneNumber } from "@/server/utils/phone";
 
 const REVIEWABLE_APPLICATION_STATUSES = [
   "submitted_for_landlord_review",
@@ -82,6 +85,81 @@ export async function getCurrentLandlordPropertyApplicationsForReview() {
   const supabase = await createSupabaseServerClient();
 
   return getPropertyApplicationsForLandlordReview(supabase, landlord.id);
+}
+
+export async function updatePropertyApplicationContactForCurrentLandlord(
+  applicationId: string,
+  input: {
+    fullName: string;
+    phoneNumber: string;
+  },
+) {
+  const landlord = await requireLandlordPlatformOperator();
+  const supabase = createSupabaseAdminClient();
+  const application = await getPropertyApplicationById(supabase, applicationId);
+
+  if (application.landlord_id !== landlord.id) {
+    throw new AppError(
+      "FORBIDDEN",
+      "You do not have permission to update this application.",
+      403,
+    );
+  }
+
+  const isReviewable = REVIEWABLE_APPLICATION_STATUSES.includes(
+    application.status as (typeof REVIEWABLE_APPLICATION_STATUSES)[number],
+  );
+  const isConverted =
+    application.status === "accepted" &&
+    Boolean(application.converted_tenant_id);
+
+  if (!isReviewable && !isConverted) {
+    throw new AppError(
+      "APPLICATION_NOT_EDITABLE",
+      "Tenant contact details can only be changed during review or after conversion.",
+      400,
+    );
+  }
+
+  let convertedTenant: Awaited<ReturnType<typeof getTenantById>> | null = null;
+  if (application.converted_tenant_id) {
+    convertedTenant = await getTenantById(
+      supabase,
+      application.converted_tenant_id,
+    );
+
+    if (
+      convertedTenant.landlord_id !== landlord.id ||
+      convertedTenant.source_property_application_id !== application.id
+    ) {
+      throw new AppError(
+        "TENANT_APPLICATION_MISMATCH",
+        "The converted tenant is not linked to this application.",
+        400,
+      );
+    }
+  }
+
+  const phoneNumber = normalisePhoneNumber(input.phoneNumber).e164;
+  const profile = await updateTenantKycProfileContact(
+    supabase,
+    application.tenant_kyc_profile_id,
+    {
+      fullName: input.fullName,
+      phoneNumber,
+    },
+  );
+
+  if (convertedTenant) {
+    await updateTenant(supabase, convertedTenant.id, {
+      fullName: profile.full_name,
+      phoneNumber: profile.phone_number,
+    });
+  }
+
+  return {
+    convertedTenantId: application.converted_tenant_id,
+  };
 }
 
 async function getReviewableApplicationForCurrentLandlord(

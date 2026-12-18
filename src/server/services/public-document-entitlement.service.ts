@@ -7,6 +7,26 @@ import { createSupabaseAdminClient } from "@/server/supabase/admin";
 export type PublicDocumentProduct = "receipt" | "tenancy_agreement";
 export type PublicDocumentCreditType = "free" | "paid";
 
+type ActivePaidPackage = {
+  credits_remaining: number;
+  expires_at: string;
+};
+
+function summarizePaidPackages(packages: ActivePaidPackage[] | null) {
+  const activePackages = packages ?? [];
+  return {
+    paidRemaining: activePackages.reduce(
+      (total, creditPackage) =>
+        total + Number(creditPackage.credits_remaining ?? 0),
+      0,
+    ),
+    paidExpiresAt:
+      activePackages
+        .map((creditPackage) => creditPackage.expires_at)
+        .sort((left, right) => left.localeCompare(right))[0] ?? null,
+  };
+}
+
 function normalizeName(value: string) {
   return value.trim().toLocaleLowerCase().replace(/\s+/g, " ");
 }
@@ -144,18 +164,24 @@ export async function getPublicDocumentCreditSummary(params: {
 
   const exactIdentityFingerprint =
     identity?.identityFingerprint ?? claimedIdentity?.identity_fingerprint;
-  let exactPaidRemaining = 0;
+  const now = new Date().toISOString();
+  let exactPaidSummary = {
+    paidRemaining: 0,
+    paidExpiresAt: null as string | null,
+  };
 
   if (exactIdentityFingerprint) {
-    const { data: exactEntitlement, error: exactError } = await supabase
-    .from("public_document_entitlements")
-    .select("paid_remaining")
+    const { data: exactPackages, error: exactError } = await supabase
+      .from("public_document_credit_packages")
+      .select("credits_remaining, expires_at")
       .eq("identity_fingerprint", exactIdentityFingerprint)
-    .eq("product_type", params.product)
-    .maybeSingle<{ paid_remaining: number }>();
+      .eq("product_type", params.product)
+      .gt("credits_remaining", 0)
+      .gt("expires_at", now)
+      .returns<ActivePaidPackage[]>();
 
     if (exactError) throw exactError;
-    exactPaidRemaining = Number(exactEntitlement?.paid_remaining ?? 0);
+    exactPaidSummary = summarizePaidPackages(exactPackages);
   }
 
   const { data: setting, error: settingError } = await supabase
@@ -165,7 +191,7 @@ export async function getPublicDocumentCreditSummary(params: {
     .maybeSingle<{ enabled: boolean }>();
 
   if (settingError) throw settingError;
-  if (!setting?.enabled) return { paidRemaining: exactPaidRemaining };
+  if (!setting?.enabled) return exactPaidSummary;
 
   const linkFilters = [
     linkPhoneFingerprint
@@ -176,7 +202,7 @@ export async function getPublicDocumentCreditSummary(params: {
       : null,
   ].filter((value): value is string => Boolean(value));
 
-  if (linkFilters.length === 0) return { paidRemaining: exactPaidRemaining };
+  if (linkFilters.length === 0) return exactPaidSummary;
 
   const { data: matchingMemberships, error: membershipError } = await supabase
     .from("public_document_identity_group_memberships")
@@ -192,7 +218,7 @@ export async function getPublicDocumentCreditSummary(params: {
 
   // Mirror the no-auto-chain guard: an ambiguous match must not expose or use
   // credits from more than one existing identity group.
-  if (groupIds.length !== 1) return { paidRemaining: exactPaidRemaining };
+  if (groupIds.length !== 1) return exactPaidSummary;
 
   const { data: members, error: membersError } = await supabase
     .from("public_document_identity_group_memberships")
@@ -206,24 +232,21 @@ export async function getPublicDocumentCreditSummary(params: {
     String(row.identity_fingerprint),
   );
   if (memberFingerprints.length === 0) {
-    return { paidRemaining: exactPaidRemaining };
+    return exactPaidSummary;
   }
 
-  const { data: linkedEntitlements, error: linkedError } = await supabase
-    .from("public_document_entitlements")
-    .select("paid_remaining")
+  const { data: linkedPackages, error: linkedError } = await supabase
+    .from("public_document_credit_packages")
+    .select("credits_remaining, expires_at")
     .eq("product_type", params.product)
-    .in("identity_fingerprint", memberFingerprints);
+    .in("identity_fingerprint", memberFingerprints)
+    .gt("credits_remaining", 0)
+    .gt("expires_at", now)
+    .returns<ActivePaidPackage[]>();
 
   if (linkedError) throw linkedError;
 
-  return {
-    paidRemaining: (linkedEntitlements ?? []).reduce(
-      (total, entitlement) =>
-        total + Number(entitlement.paid_remaining ?? 0),
-      0,
-    ),
-  };
+  return summarizePaidPackages(linkedPackages);
 }
 
 export async function consumePublicDocumentCredit(params: {
@@ -261,6 +284,7 @@ export async function consumePublicDocumentCredit(params: {
     free_remaining?: number;
     paid_remaining?: number;
     supplying_entitlement_id?: string;
+    supplying_package_id?: string | null;
     credit_type?: PublicDocumentCreditType;
   };
 
@@ -268,8 +292,8 @@ export async function consumePublicDocumentCredit(params: {
     throw new AppError(
       "PUBLIC_DOCUMENT_PAYMENT_REQUIRED",
       params.product === "receipt"
-        ? "Your 3 free receipts have been used. Get 24 more receipts for ₦2,500."
-        : "Your 3 free tenancy agreements have been used. Get 3 more agreements for ₦10,000.",
+        ? "Your free receipt has been used. Get 24 more receipts for ₦2,500."
+        : "Your free tenancy agreement has been used. Get 3 more agreements for ₦10,000.",
       402,
     );
   }
@@ -279,6 +303,7 @@ export async function consumePublicDocumentCredit(params: {
     freeRemaining: Number(result.free_remaining ?? 0),
     paidRemaining: Number(result.paid_remaining ?? 0),
     supplyingEntitlementId: String(result.supplying_entitlement_id ?? ""),
+    supplyingPackageId: result.supplying_package_id ?? null,
     creditType: result.credit_type,
   };
 }
@@ -287,6 +312,7 @@ export async function releasePublicDocumentCredit(params: {
   supplyingEntitlementId: string;
   product: PublicDocumentProduct;
   creditType: PublicDocumentCreditType;
+  supplyingPackageId: string | null;
 }) {
   if (!params.supplyingEntitlementId || !params.creditType) {
     throw new Error(
@@ -300,6 +326,7 @@ export async function releasePublicDocumentCredit(params: {
       p_entitlement_id: params.supplyingEntitlementId,
       p_product_type: params.product,
       p_credit_type: params.creditType,
+      p_package_id: params.supplyingPackageId,
     },
   );
 

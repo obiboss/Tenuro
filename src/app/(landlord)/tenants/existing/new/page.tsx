@@ -106,15 +106,15 @@ export default async function NewExistingTenantClaimPage({
           method === "manual"
             ? "Add the basic information BOPA needs to track rent and due dates."
             : method === "link"
-              ? "Choose the apartment, enter the tenant’s name and phone number, then send the secure form."
+              ? "Choose a property and available unit, enter the tenant’s name and phone number, then send the secure form."
               : "Choose the easier option for you."
         }
       />
 
-      {units.length === 0 ? (
+      {units.length === 0 && !hasSelectedMethod ? (
         <EmptyState
-          title="No available units found"
-          description="Create a property and unit before adding an existing tenant."
+          title="NO VACANT APARTMENT"
+          description="All apartments are occupied or awaiting tenant approval. Add a vacant apartment to continue."
           icon={<UserRoundCheck size={24} strokeWidth={2.6} />}
           action={
             <Link href="/properties/new">

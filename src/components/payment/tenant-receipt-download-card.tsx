@@ -4,10 +4,12 @@ import { TrustNotice } from "@/components/ui/trust-notice";
 
 type TenantReceiptDownloadCardProps = {
   receiptDownloadUrl: string | null;
+  receiptUnavailable?: boolean;
 };
 
 export function TenantReceiptDownloadCard({
   receiptDownloadUrl,
+  receiptUnavailable = false,
 }: TenantReceiptDownloadCardProps) {
   if (!receiptDownloadUrl) {
     return (
@@ -18,8 +20,12 @@ export function TenantReceiptDownloadCard({
 
         <CardContent>
           <TrustNotice
-            title="Receipt is being prepared"
-            description="Your payment has been confirmed. The receipt may take a moment to become available. This page will update automatically."
+            title={receiptUnavailable ? "Contact your landlord for a receipt" : "Receipt is being prepared"}
+            description={
+              receiptUnavailable
+                ? "Your rent payment was confirmed, but the landlord's receipt credits are currently unavailable. Please contact your landlord to request your receipt."
+                : "Your payment has been confirmed. The receipt may take a moment to become available. This page will update automatically."
+            }
             icon={
               <ReceiptText aria-hidden="true" size={22} strokeWidth={2.6} />
             }

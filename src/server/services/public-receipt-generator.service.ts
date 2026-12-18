@@ -450,6 +450,7 @@ export async function generatePublicRentReceipt(
     try {
       await releasePublicDocumentCredit({
         supplyingEntitlementId: entitlement.supplyingEntitlementId,
+        supplyingPackageId: entitlement.supplyingPackageId,
         product: "receipt",
         creditType: entitlement.creditType!,
       });

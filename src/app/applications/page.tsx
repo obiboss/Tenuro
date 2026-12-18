@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Building2, FileText, UserRoundCheck } from "lucide-react";
 import { PropertyApplicationDecisionForms } from "@/components/applications/property-application-decision-forms";
+import { updatePropertyApplicationContactAction } from "@/actions/property-applications.actions";
+import { TenantContactForm } from "@/components/tenant/tenant-contact-form";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -237,6 +239,21 @@ export default async function LandlordApplicationsPage() {
                         <div className="mt-4 rounded-button bg-warning-soft px-4 py-3 text-sm font-semibold leading-6 text-warning">
                           This application has KYC review flags. Check guarantor
                           availability or requested documents before approval.
+                        </div>
+                      ) : null}
+
+                      {tenant &&
+                      (application.status === "submitted_for_landlord_review" ||
+                        application.status === "waitlisted" ||
+                        (application.status === "accepted" &&
+                          application.converted_tenant_id)) ? (
+                        <div className="mt-4">
+                          <TenantContactForm
+                            action={updatePropertyApplicationContactAction}
+                            hiddenFields={{ applicationId: application.id }}
+                            fullName={tenant.full_name}
+                            phoneNumber={tenant.phone_number}
+                          />
                         </div>
                       ) : null}
                     </div>

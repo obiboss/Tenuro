@@ -1,4 +1,5 @@
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
+export const DUE_SOON_DAYS = 30;
 
 export function getDaysUntilDueDate(dueDate: string | null, today = startOfToday()) {
   if (!dueDate) {
@@ -91,4 +92,25 @@ export function isDueWithinDays(
   );
 }
 
-export const DUE_SOON_DAYS = 30;
+export function isUpcomingDueBeyondSoonWindow(
+  dueDate: string | null,
+  windowDays: RentDueWindowDays,
+  today = startOfToday(),
+) {
+  return (
+    !isDueWithinDays(dueDate, DUE_SOON_DAYS, today) &&
+    isDueWithinDays(dueDate, windowDays, today)
+  );
+}
+
+export const RENT_DUE_WINDOW_OPTIONS = [30, 60, 90] as const;
+export type RentDueWindowDays = (typeof RENT_DUE_WINDOW_OPTIONS)[number];
+
+export function getRentDueWindowDays(
+  value: string | null | undefined,
+): RentDueWindowDays {
+  return (
+    RENT_DUE_WINDOW_OPTIONS.find((days) => String(days) === value) ??
+    DUE_SOON_DAYS
+  );
+}

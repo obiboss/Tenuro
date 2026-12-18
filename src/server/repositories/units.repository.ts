@@ -1,3 +1,4 @@
+import { getUnavailableUnitIds } from "./unit-availability.repository";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RentPaymentFrequency } from "@/lib/rent-cycle";
 import type {
@@ -116,7 +117,6 @@ export async function updateUnit(
     updatePayload.bathrooms = input.bathrooms;
   }
 
-
   if (input.rentFrequency !== undefined) {
     updatePayload.rent_frequency = input.rentFrequency;
   }
@@ -209,6 +209,7 @@ export async function getVacantUnitsForLandlord(
   supabase: SupabaseClient,
   landlordId: string,
 ) {
+  const unavailableUnitIds = await getUnavailableUnitIds(supabase, landlordId);
   const { data, error } = await supabase
     .from("units")
     .select(
@@ -236,6 +237,8 @@ export async function getVacantUnitsForLandlord(
     `,
     )
     .eq("properties.landlord_id", landlordId)
+    .is("properties.deleted_at", null)
+    .is("properties.archived_at", null)
     .eq("status", "vacant")
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
@@ -244,25 +247,27 @@ export async function getVacantUnitsForLandlord(
     throw error;
   }
 
-  return data.map((unit) => {
-    const property = Array.isArray(unit.properties)
-      ? unit.properties[0]
-      : unit.properties;
+  return data
+    .filter((unit) => !unavailableUnitIds.has(unit.id))
+    .map((unit) => {
+      const property = Array.isArray(unit.properties)
+        ? unit.properties[0]
+        : unit.properties;
 
-    return {
-      id: unit.id as string,
-      propertyId: unit.property_id as string,
-      buildingName: unit.building_name as string | null,
-      unitIdentifier: unit.unit_identifier as string,
-      unitType: unit.unit_type as UnitType,
-      rentFrequency: unit.rent_frequency as RentPaymentFrequency,
-      rentAmount: Number(unit.rent_amount),
-      annualRent: unit.annual_rent as number | null,
-      monthlyRent: unit.monthly_rent as number | null,
-      currencyCode: unit.currency_code as string,
-      propertyName: property?.property_name ?? "Property",
-    };
-  });
+      return {
+        id: unit.id as string,
+        propertyId: unit.property_id as string,
+        buildingName: unit.building_name as string | null,
+        unitIdentifier: unit.unit_identifier as string,
+        unitType: unit.unit_type as UnitType,
+        rentFrequency: unit.rent_frequency as RentPaymentFrequency,
+        rentAmount: Number(unit.rent_amount),
+        annualRent: unit.annual_rent as number | null,
+        monthlyRent: unit.monthly_rent as number | null,
+        currencyCode: unit.currency_code as string,
+        propertyName: property?.property_name ?? "Property",
+      };
+    });
 }
 
 async function updateUnitStatus(

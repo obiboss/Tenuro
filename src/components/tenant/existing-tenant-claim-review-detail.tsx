@@ -5,21 +5,25 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import {
+  deleteExistingTenantClaimAction,
   approveExistingTenantClaimAction,
   rejectExistingTenantClaimAction,
   updateExistingTenantClaimArrearsAction,
+  updateExistingTenantClaimContactAction,
 } from "@/actions/existing-tenant-claims.actions";
 import { initialExistingTenantClaimActionState } from "@/actions/existing-tenant-claims.state";
 import {
   buildInitialRentCyclesForClaim,
   ExistingTenantRentHistoryTable,
 } from "@/components/tenant/existing-tenant-rent-history-table";
+import { DeleteTenantReviewButton } from "@/components/tenant/delete-tenant-review-button";
 import { ActionResultToast } from "@/components/ui/action-result-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { TenantContactForm } from "@/components/tenant/tenant-contact-form";
 import {
   calculateArrearsFromCycles,
   type ExistingTenantRentCycle,
@@ -195,11 +199,27 @@ export function ExistingTenantClaimReviewDetail({
       </header>
 
       <div className="rounded-button border border-primary/20 bg-primary-soft px-4 py-3">
-        <p className="font-black text-text-strong">Confirm the existing tenancy</p>
+        <p className="font-black text-text-strong">
+          Confirm the existing tenancy
+        </p>
         <p className="mt-1 text-sm font-semibold leading-6 text-text-muted">
-          {tenantName} already lives in this unit. Confirm the original move-in date and rent position, then save the tenant. A new agreement is not required.
+          Confirm the original move-in date and rent position, then save the
+          tenant. A new agreement is not required.
         </p>
       </div>
+
+      <DeleteTenantReviewButton
+        action={deleteExistingTenantClaimAction}
+        recordId={claim.id}
+        fieldName="claimId"
+      />
+
+      <TenantContactForm
+        action={updateExistingTenantClaimContactAction}
+        hiddenFields={{ claimId: claim.id }}
+        fullName={tenantName}
+        phoneNumber={claim.tenant_phone_number ?? ""}
+      />
 
       <form
         id={`approve-claim-${claim.id}`}
@@ -207,7 +227,11 @@ export function ExistingTenantClaimReviewDetail({
         className="space-y-4 rounded-card border border-border-soft bg-white p-4 shadow-card sm:p-5"
       >
         <input type="hidden" name="claimId" value={claim.id} />
-        <input type="hidden" name="openingBalance" value={String(openingBalance)} />
+        <input
+          type="hidden"
+          name="openingBalance"
+          value={String(openingBalance)}
+        />
 
         {approveState.ok === false && approveState.message ? (
           <div
@@ -219,7 +243,9 @@ export function ExistingTenantClaimReviewDetail({
         ) : null}
 
         <div>
-          <h2 className="text-base font-black text-text-strong">Tenancy details</h2>
+          <h2 className="text-base font-black text-text-strong">
+            Tenancy details
+          </h2>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <div className="rounded-button bg-background p-3">
               <p className="text-xs font-bold text-text-muted">Unit rent</p>
@@ -262,7 +288,9 @@ export function ExistingTenantClaimReviewDetail({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-button bg-background p-4">
-            <p className="text-sm font-semibold text-text-muted">Rent due date</p>
+            <p className="text-sm font-semibold text-text-muted">
+              Rent due date
+            </p>
             <p className="mt-1 text-lg font-black text-text-strong">
               {formatDate(confirmedRentDueDate)}
             </p>
@@ -286,7 +314,9 @@ export function ExistingTenantClaimReviewDetail({
               {formatNaira(openingBalance)}
             </p>
             <p className="mt-1 text-xs font-semibold leading-5 text-text-muted">
-              {openingBalance > 0 ? "Review unpaid periods below." : "No arrears recorded."}
+              {openingBalance > 0
+                ? "Review unpaid periods below."
+                : "No arrears recorded."}
             </p>
           </div>
         </div>
@@ -337,7 +367,9 @@ export function ExistingTenantClaimReviewDetail({
               </p>
             </div>
             <div className="rounded-button bg-background p-4">
-              <p className="text-sm font-bold text-text-muted">Identification</p>
+              <p className="text-sm font-bold text-text-muted">
+                Identification
+              </p>
               <p className="mt-1 font-extrabold text-text-strong">
                 {claim.tenant_id_type
                   ? idTypeLabels[claim.tenant_id_type]
@@ -346,7 +378,9 @@ export function ExistingTenantClaimReviewDetail({
               </p>
             </div>
             <div className="rounded-button bg-background p-4">
-              <p className="text-sm font-bold text-text-muted">Tenant's move-in date</p>
+              <p className="text-sm font-bold text-text-muted">
+                Tenant&apos;s move-in date
+              </p>
               <p className="mt-1 font-extrabold text-text-strong">
                 {formatDate(claim.tenant_move_in_date)}
               </p>
@@ -360,9 +394,12 @@ export function ExistingTenantClaimReviewDetail({
           ) : null}
 
           <div className="border-t border-border-soft pt-5">
-            <h2 className="text-base font-black text-text-strong">Previous unpaid rent</h2>
+            <h2 className="text-base font-black text-text-strong">
+              Previous unpaid rent
+            </h2>
             <p className="mt-1 text-sm font-semibold leading-6 text-text-muted">
-              Only add periods where the tenant still owes rent. All other periods are treated as paid.
+              Only add periods where the tenant still owes rent. All other
+              periods are treated as paid.
             </p>
 
             <form action={arrearsAction} className="mt-4 space-y-4">
@@ -411,7 +448,7 @@ export function ExistingTenantClaimReviewDetail({
             className="min-h-11 text-sm font-extrabold text-danger"
             onClick={() => setShowRejectConfirm(true)}
           >
-            Reject this tenant record
+            Reject and delete tenant
           </button>
         </div>
       </details>
@@ -437,10 +474,11 @@ export function ExistingTenantClaimReviewDetail({
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 sm:items-center">
           <div className="w-full max-w-lg rounded-card border border-border-soft bg-white p-6 shadow-card">
             <h2 className="text-lg font-black text-text-strong">
-              Reject claim
+              Reject and delete tenant
             </h2>
             <p className="mt-2 text-base text-text-muted">
-              Add an optional reason for rejecting this claim.
+              Rejecting permanently deletes this tenant record and its submitted
+              information. Enter a reason to continue.
             </p>
             <form action={rejectAction} className="mt-4 space-y-4">
               <input type="hidden" name="claimId" value={claim.id} />
@@ -449,7 +487,9 @@ export function ExistingTenantClaimReviewDetail({
                 name="reason"
                 value={rejectReason}
                 onChange={(event) => setRejectReason(event.target.value)}
-                placeholder="Optional reason for the tenant."
+                placeholder="Reason for rejection"
+                required
+                minLength={3}
               />
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <Button
@@ -464,7 +504,7 @@ export function ExistingTenantClaimReviewDetail({
                   variant="danger"
                   isLoading={rejectPending}
                 >
-                  Reject claim
+                  Reject and delete tenant
                 </Button>
               </div>
             </form>

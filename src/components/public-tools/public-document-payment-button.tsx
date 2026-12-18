@@ -229,7 +229,8 @@ export function PublicDocumentPaymentButton(
 
             <p className="mt-4 text-sm leading-6 text-text-muted">
               Payment is processed securely by Paystack. Your credits are added
-              after the payment is verified.
+              after the payment is verified and expire one month after
+              verification.
             </p>
 
             <button

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { TrustNotice } from "@/components/ui/trust-notice";
+import { LandlordDocumentCreditsButton } from "@/components/payment/landlord-document-credits-button";
 import type { TenancyAgreementDocumentRow } from "@/server/repositories/tenancy-agreements.repository";
 
 type TenancyAgreementDocumentCardProps = {
@@ -159,6 +160,7 @@ export function TenancyAgreementDocumentCard({
         </CardHeader>
 
         <CardContent>
+          <LandlordDocumentCreditsButton product="tenancy_agreement" />
           <TrustNotice
             title="Generate full agreement"
             description="Create a complete tenancy agreement document using the landlord, tenant, property, rent, dates, and standard Nigerian tenancy clauses."
@@ -246,6 +248,7 @@ export function TenancyAgreementDocumentCard({
 
       <CardContent>
         <div className="space-y-4">
+          <LandlordDocumentCreditsButton product="tenancy_agreement" />
           <PdfDownloadBox url={currentPdfDownloadUrl} />
 
           {isDraft ? (

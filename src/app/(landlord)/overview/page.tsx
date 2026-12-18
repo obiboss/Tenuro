@@ -22,10 +22,12 @@ import { getCurrentLandlordRentControlOverview } from "@/server/services/rent-co
 import { getCurrentLandlordExistingTenantClaims } from "@/server/services/existing-tenant-claims.service";
 import { getCurrentLandlordTenantsWithPipeline } from "@/server/services/tenants.service";
 import { cn } from "@/lib/cn";
+import { getRentDueWindowDays } from "@/lib/rent-status-labels";
 
 type OverviewPageProps = {
   searchParams: Promise<{
     property?: string;
+    dueDays?: string;
   }>;
 };
 
@@ -206,9 +208,7 @@ function TenantReviewItems({ items }: { items: TenantReviewItem[] }) {
               <FileCheck2 aria-hidden="true" size={20} strokeWidth={2.5} />
             </span>
             <div className="min-w-0">
-              <p className="font-black text-text-strong">
-                {item.tenantName}
-              </p>
+              <p className="font-black text-text-strong">{item.tenantName}</p>
               <p className="mt-1 text-sm font-semibold text-text-muted">
                 Submitted info for review
               </p>
@@ -230,14 +230,16 @@ export default async function OverviewPage({
   searchParams,
 }: OverviewPageProps) {
   const resolvedSearchParams = await searchParams;
-  const [overview, properties, tenants, existingTenantClaims] = await Promise.all([
-    getCurrentLandlordRentControlOverview(
-      resolvedSearchParams.property ?? null,
-    ),
-    getCurrentLandlordProperties(),
-    getCurrentLandlordTenantsWithPipeline(),
-    getCurrentLandlordExistingTenantClaims(),
-  ]);
+  const [overview, properties, tenants, existingTenantClaims] =
+    await Promise.all([
+      getCurrentLandlordRentControlOverview(
+        resolvedSearchParams.property ?? null,
+        getRentDueWindowDays(resolvedSearchParams.dueDays),
+      ),
+      getCurrentLandlordProperties(),
+      getCurrentLandlordTenantsWithPipeline(),
+      getCurrentLandlordExistingTenantClaims(),
+    ]);
 
   const totalUnits = properties.reduce(
     (total, property) => total + property.units.length,
@@ -247,10 +249,14 @@ export default async function OverviewPage({
     properties.length === 0 ? "property" : totalUnits === 0 ? "unit" : "tenant";
   const showSetup =
     properties.length === 0 || totalUnits === 0 || tenants.length === 0;
+  const matchesSelectedProperty = (propertyId: string | null | undefined) =>
+    !overview.selectedPropertyId || propertyId === overview.selectedPropertyId;
   const tenantReviews: TenantReviewItem[] = [
     ...tenants
-      .filter(({ tenant }) =>
-        isSubmittedForLandlordReview(tenant.onboarding_status),
+      .filter(
+        ({ tenant }) =>
+          isSubmittedForLandlordReview(tenant.onboarding_status) &&
+          matchesSelectedProperty(tenant.units?.properties?.id),
       )
       .map(({ tenant }) => ({
         id: tenant.id,
@@ -258,7 +264,11 @@ export default async function OverviewPage({
         reviewHref: `/tenants/${tenant.id}`,
       })),
     ...existingTenantClaims
-      .filter((claim) => claim.status === "submitted")
+      .filter(
+        (claim) =>
+          claim.status === "submitted" &&
+          matchesSelectedProperty(claim.units?.properties?.id),
+      )
       .map((claim) => ({
         id: claim.id,
         tenantName:
@@ -289,6 +299,7 @@ export default async function OverviewPage({
             <OverviewPropertyFilter
               properties={overview.properties}
               selectedPropertyId={overview.selectedPropertyId}
+              dueWindowDays={overview.dueWindowDays}
               filterLabel={overview.propertyFilterLabel}
             />
           </Suspense>
@@ -319,6 +330,7 @@ export default async function OverviewPage({
                   <OverviewPropertyFilter
                     properties={overview.properties}
                     selectedPropertyId={overview.selectedPropertyId}
+                    dueWindowDays={overview.dueWindowDays}
                     filterLabel={overview.propertyFilterLabel}
                   />
                 </Suspense>

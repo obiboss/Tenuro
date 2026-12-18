@@ -51,7 +51,9 @@ export const createManualExistingTenantSchema = z
       .min(2, "Enter the tenant occupation.")
       .max(120),
     tenancyStartDate: dateStringSchema,
-    paymentFrequency: z.enum(["annual", "monthly", "quarterly", "biannual"]).optional(),
+    paymentFrequency: z
+      .enum(["annual", "monthly", "quarterly", "biannual"])
+      .optional(),
     lastPaymentAmount: positiveMoneySchema,
     lastPaymentDate: dateStringSchema,
   })
@@ -76,7 +78,9 @@ export const submitExistingTenantClaimSchema = z.object({
   moveInDate: dateStringSchema,
   statedRentDueDate: dateStringSchema.optional(),
   claimedRentAmount: positiveMoneySchema.optional(),
-  paymentFrequency: z.enum(["annual", "monthly", "quarterly", "biannual"]).optional(),
+  paymentFrequency: z
+    .enum(["annual", "monthly", "quarterly", "biannual"])
+    .optional(),
   tenantNotes: z.string().trim().max(1000).optional().or(z.literal("")),
 });
 
@@ -85,6 +89,12 @@ export const updateExistingTenantClaimArrearsSchema = z.object({
   cycles: z
     .array(existingTenantRentCycleSchema)
     .min(1, "Rent history could not be built for this tenancy."),
+});
+
+export const updateExistingTenantClaimContactSchema = z.object({
+  claimId: uuidSchema,
+  fullName: z.string().trim().min(2, "Enter the tenant name.").max(120),
+  phoneNumber: phoneSchema,
 });
 
 export const approveExistingTenantClaimSchema = z.object({

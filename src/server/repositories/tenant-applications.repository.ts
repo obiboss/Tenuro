@@ -256,6 +256,7 @@ export async function updateTenantKycProfile(
     .update({
       profile_id: input.profileId ?? null,
       full_name: input.fullName.trim(),
+      phone_number: input.phoneNumber,
       email: normaliseOptionalText(input.email)?.toLowerCase() ?? null,
       date_of_birth: input.dateOfBirth ?? null,
       home_address: normaliseOptionalText(input.homeAddress),
@@ -270,6 +271,33 @@ export async function updateTenantKycProfile(
       completed_at: now,
       last_verified_at: now,
       updated_at: now,
+    })
+    .eq("id", profileId)
+    .is("deleted_at", null)
+    .select(TENANT_KYC_PROFILE_SELECT)
+    .single<TenantKycProfileRow>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function updateTenantKycProfileContact(
+  supabase: SupabaseClient,
+  profileId: string,
+  input: {
+    fullName: string;
+    phoneNumber: string;
+  },
+) {
+  const { data, error } = await supabase
+    .from("tenant_kyc_profiles")
+    .update({
+      full_name: input.fullName.trim(),
+      phone_number: input.phoneNumber,
+      updated_at: new Date().toISOString(),
     })
     .eq("id", profileId)
     .is("deleted_at", null)

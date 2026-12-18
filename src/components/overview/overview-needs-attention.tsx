@@ -34,7 +34,8 @@ function NeedsAttentionRow({ item }: { item: OverviewNeedsAttentionItem }) {
     <article
       className={cn(
         "rounded-card border border-l-4 bg-white p-4",
-        item.attentionReason === "receipt_pending"
+        item.attentionReason === "receipt_pending" ||
+        item.attentionReason === "upcoming"
           ? "border-border-soft border-l-primary"
           : item.attentionReason === "due_soon"
             ? "border-warning/20 border-l-warning"
@@ -46,9 +47,12 @@ function NeedsAttentionRow({ item }: { item: OverviewNeedsAttentionItem }) {
           <p className="font-black text-text-strong">
             {item.attentionReason === "receipt_pending"
               ? "Receipt ready to send"
-              : item.attentionReason === "due_soon"
+              : item.attentionReason === "due_soon" ||
+                  item.attentionReason === "upcoming"
                 ? item.statusLabel
-                : "Rent is overdue"}
+                : item.attentionReason === "overdue"
+                  ? "Rent is overdue"
+                  : "Rent balance outstanding"}
           </p>
           <p className="mt-1 text-sm font-semibold text-text-muted">
             {item.tenantName} · {item.propertyUnitLabel}
@@ -71,7 +75,8 @@ function NeedsAttentionRow({ item }: { item: OverviewNeedsAttentionItem }) {
 
         {item.dueDate ? (
           <span className="font-bold text-text-muted">
-            Due {formatDueDate(item.dueDate)}
+            {item.attentionReason === "owing" ? "Next rent due" : "Due"}{" "}
+            {formatDueDate(item.dueDate)}
           </span>
         ) : null}
       </div>

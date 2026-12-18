@@ -12,7 +12,9 @@ import {
   DUE_SOON_DAYS,
   formatRentStatusLabel,
   getDaysUntilDueDate,
+  isUpcomingDueBeyondSoonWindow,
   isDueWithinDays,
+  type RentDueWindowDays,
 } from "@/lib/rent-status-labels";
 import { getActiveRentAlertTenanciesForLandlord } from "@/server/repositories/renewals.repository";
 import type { LandlordRentAlertTenancyRow } from "@/server/repositories/renewals.repository";
@@ -20,7 +22,10 @@ import {
   getRentPaymentsForLandlord,
   type RentPaymentRow,
 } from "@/server/repositories/payments.repository";
-import { listAuditLogsForLandlord } from "@/server/repositories/audit-log.repository";
+import {
+  listAuditLogsForLandlord,
+  listPreparedReceiptPaymentIds,
+} from "@/server/repositories/audit-log.repository";
 import type { LandlordAuditLogRecord } from "@/server/repositories/audit-log.repository";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import { getCanonicalTenancyBalance } from "@/server/services/tenancy-financial-integrity.service";
@@ -38,6 +43,7 @@ export type NeedsAttentionReason =
   | "overdue"
   | "owing"
   | "due_soon"
+  | "upcoming"
   | "receipt_pending";
 
 export type OverviewPropertyOption = {
@@ -68,6 +74,7 @@ export type RentControlOverview = {
   landlordName: string;
   properties: OverviewPropertyOption[];
   selectedPropertyId: string | null;
+  dueWindowDays: RentDueWindowDays;
   propertyFilterLabel: string;
   summary: {
     paidCount: number;
@@ -101,6 +108,7 @@ type TenancyRentSnapshot = {
   outstandingBalance: number;
   isOwing: boolean;
   isDueSoon: boolean;
+  isUpcoming: boolean;
   isPaid: boolean;
   dueDate: string | null;
   daysUntilDue: number | null;
@@ -141,14 +149,19 @@ function getNeedsAttentionSortRank(item: OverviewNeedsAttentionItem) {
     return 2;
   }
 
-  return 3;
+  if (item.attentionReason === "upcoming") {
+    return 3;
+  }
+
+  return 4;
 }
 
 function sortNeedsAttentionItems(
   a: OverviewNeedsAttentionItem,
   b: OverviewNeedsAttentionItem,
 ) {
-  const rankDifference = getNeedsAttentionSortRank(a) - getNeedsAttentionSortRank(b);
+  const rankDifference =
+    getNeedsAttentionSortRank(a) - getNeedsAttentionSortRank(b);
 
   if (rankDifference !== 0) {
     return rankDifference;
@@ -162,6 +175,13 @@ function sortNeedsAttentionItems(
   }
 
   if (a.attentionReason === "due_soon" && b.attentionReason === "due_soon") {
+    const aDays = a.daysUntilDue ?? Number.MAX_SAFE_INTEGER;
+    const bDays = b.daysUntilDue ?? Number.MAX_SAFE_INTEGER;
+
+    return aDays - bDays;
+  }
+
+  if (a.attentionReason === "upcoming" && b.attentionReason === "upcoming") {
     const aDays = a.daysUntilDue ?? Number.MAX_SAFE_INTEGER;
     const bDays = b.daysUntilDue ?? Number.MAX_SAFE_INTEGER;
 
@@ -198,6 +218,7 @@ function resolvePrimaryAction(params: {
 
 function getAttentionReason(params: {
   isOwing: boolean;
+  isUpcoming: boolean;
   daysUntilDue: number | null;
 }): NeedsAttentionReason | null {
   if (params.isOwing) {
@@ -208,7 +229,7 @@ function getAttentionReason(params: {
     return "owing";
   }
 
-  return "due_soon";
+  return params.isUpcoming ? "upcoming" : "due_soon";
 }
 
 function getBadgeTone(
@@ -229,60 +250,81 @@ async function buildTenancySnapshots(params: {
   tenancies: LandlordRentAlertTenancyRow[];
   landlordName: string;
   selectedPropertyId: string | null;
+  dueWindowDays: RentDueWindowDays;
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>;
 }) {
   const snapshots = await Promise.all(
-    params.tenancies.map(async (tenancy): Promise<TenancyRentSnapshot | null> => {
-      const propertyId = getTenancyPropertyId(tenancy);
+    params.tenancies.map(
+      async (tenancy): Promise<TenancyRentSnapshot | null> => {
+        const propertyId = getTenancyPropertyId(tenancy);
 
-      if (!matchesPropertyFilter(propertyId, params.selectedPropertyId)) {
-        return null;
-      }
+        if (!matchesPropertyFilter(propertyId, params.selectedPropertyId)) {
+          return null;
+        }
 
-      const balance = await getCanonicalTenancyBalance(
-        params.supabase,
-        tenancy.id,
-      );
-      const outstandingBalance = getPayableOutstandingBalance(
-        balance.outstanding_balance,
-      );
-      const isOwing = outstandingBalance > 0;
-      const dueDate = tenancy.next_rent_charge_date;
-      const daysUntilDue = getDaysUntilDueDate(dueDate);
-      const isDueSoon = !isOwing && isDueWithinDays(dueDate, DUE_SOON_DAYS);
-      const isPaid = !isOwing && !isDueSoon;
-      const propertyUnitLabel = getPropertyUnitLabel({
-        propertyName: tenancy.units?.properties?.property_name,
-        unitIdentifier: tenancy.units?.unit_identifier,
-      });
-      const amountDue = isOwing ? outstandingBalance : Number(tenancy.rent_amount);
+        const balance = await getCanonicalTenancyBalance(
+          params.supabase,
+          tenancy.id,
+        );
+        const outstandingBalance = getPayableOutstandingBalance(
+          balance.outstanding_balance,
+        );
+        const isOwing = outstandingBalance > 0;
+        const dueDate = tenancy.next_rent_charge_date;
+        const daysUntilDue = getDaysUntilDueDate(dueDate);
+        const isDueSoon = !isOwing && isDueWithinDays(dueDate, DUE_SOON_DAYS);
+        const isUpcoming =
+          !isOwing &&
+          isUpcomingDueBeyondSoonWindow(dueDate, params.dueWindowDays);
+        const isPaid = !isOwing && !isDueSoon;
+        const propertyUnitLabel = getPropertyUnitLabel({
+          propertyName: tenancy.units?.properties?.property_name,
+          unitIdentifier: tenancy.units?.unit_identifier,
+        });
+        const amountDue = isOwing
+          ? outstandingBalance
+          : Number(tenancy.rent_amount);
+        const statusLabel =
+          isOwing && daysUntilDue !== null && daysUntilDue >= 0
+            ? "Owing"
+            : formatRentStatusLabel({
+                outstandingBalance,
+                dueDate,
+                daysUntilDue,
+              });
+        const reminderDueDate =
+          isOwing && (daysUntilDue === null || daysUntilDue >= 0)
+            ? null
+            : dueDate;
+        const reminderDaysUntilDue =
+          isOwing && (daysUntilDue === null || daysUntilDue >= 0)
+            ? null
+            : daysUntilDue;
 
-      return {
-        tenancy,
-        propertyId,
-        outstandingBalance,
-        isOwing,
-        isDueSoon,
-        isPaid,
-        dueDate,
-        daysUntilDue,
-        amountDue,
-        statusLabel: formatRentStatusLabel({
+        return {
+          tenancy,
+          propertyId,
           outstandingBalance,
+          isOwing,
+          isDueSoon,
+          isUpcoming,
+          isPaid,
           dueDate,
           daysUntilDue,
-        }),
-        whatsappMessage: buildRentReminderWhatsappMessage({
-          tenantName: tenancy.tenants?.full_name ?? "Tenant",
-          propertyUnitLabel,
-          amount: amountDue,
-          outstandingBalance,
-          dueDate,
-          daysUntilDue,
-          landlordName: params.landlordName,
-        }),
-      };
-    }),
+          amountDue,
+          statusLabel,
+          whatsappMessage: buildRentReminderWhatsappMessage({
+            tenantName: tenancy.tenants?.full_name ?? "Tenant",
+            propertyUnitLabel,
+            amount: amountDue,
+            outstandingBalance,
+            dueDate: reminderDueDate,
+            daysUntilDue: reminderDaysUntilDue,
+            landlordName: params.landlordName,
+          }),
+        };
+      },
+    ),
   );
 
   return snapshots.filter(
@@ -296,12 +338,13 @@ function buildNeedsAttentionFromSnapshots(
   const items: OverviewNeedsAttentionItem[] = [];
 
   for (const snapshot of snapshots) {
-    if (!snapshot.isOwing && !snapshot.isDueSoon) {
+    if (!snapshot.isOwing && !snapshot.isDueSoon && !snapshot.isUpcoming) {
       continue;
     }
 
     const attentionReason = getAttentionReason({
       isOwing: snapshot.isOwing,
+      isUpcoming: snapshot.isUpcoming,
       daysUntilDue: snapshot.daysUntilDue,
     });
 
@@ -345,22 +388,28 @@ function paymentMatchesProperty(
   return payment.tenancies?.units?.properties?.id === selectedPropertyId;
 }
 
-function buildReceiptNeedsAttentionItems(params: {
+function getReceiptCandidatePayments(params: {
   payments: RentPaymentRow[];
   snapshots: TenancyRentSnapshot[];
-  sentReceiptPaymentIds: Set<string>;
   selectedPropertyId: string | null;
 }) {
-  const paidTenantIds = new Set(
+  const paidTenancyIds = new Set(
     params.snapshots
       .filter((snapshot) => snapshot.isPaid)
-      .map((snapshot) => snapshot.tenancy.tenant_id),
+      .map((snapshot) => snapshot.tenancy.id),
   );
 
-  const items: OverviewNeedsAttentionItem[] = [];
-  const seenTenantIds = new Set<string>();
+  const latestPaymentByTenancy = new Map<string, RentPaymentRow>();
 
-  for (const payment of params.payments) {
+  for (const payment of [...params.payments].sort((a, b) => {
+    const dateDifference =
+      new Date(b.payment_date).getTime() - new Date(a.payment_date).getTime();
+
+    return (
+      dateDifference ||
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  })) {
     if (!paymentMatchesProperty(payment, params.selectedPropertyId)) {
       continue;
     }
@@ -373,19 +422,28 @@ function buildReceiptNeedsAttentionItems(params: {
       continue;
     }
 
+    if (!paidTenancyIds.has(payment.tenancy_id)) {
+      continue;
+    }
+
+    if (!latestPaymentByTenancy.has(payment.tenancy_id)) {
+      latestPaymentByTenancy.set(payment.tenancy_id, payment);
+    }
+  }
+
+  return Array.from(latestPaymentByTenancy.values());
+}
+
+function buildReceiptNeedsAttentionItems(params: {
+  payments: RentPaymentRow[];
+  sentReceiptPaymentIds: Set<string>;
+}) {
+  const items: OverviewNeedsAttentionItem[] = [];
+
+  for (const payment of params.payments) {
     if (params.sentReceiptPaymentIds.has(payment.id)) {
       continue;
     }
-
-    if (!paidTenantIds.has(payment.tenant_id)) {
-      continue;
-    }
-
-    if (seenTenantIds.has(payment.tenant_id)) {
-      continue;
-    }
-
-    seenTenantIds.add(payment.tenant_id);
 
     const propertyUnitLabel = getPropertyUnitLabel({
       propertyName: payment.tenancies?.units?.properties?.property_name,
@@ -417,43 +475,16 @@ function buildReceiptNeedsAttentionItems(params: {
 
 function countReceiptsPending(params: {
   payments: RentPaymentRow[];
-  snapshots: TenancyRentSnapshot[];
   sentReceiptPaymentIds: Set<string>;
-  selectedPropertyId: string | null;
 }) {
-  const paidTenantIds = new Set(
-    params.snapshots
-      .filter((snapshot) => snapshot.isPaid)
-      .map((snapshot) => snapshot.tenancy.tenant_id),
-  );
-
-  const pendingTenantIds = new Set<string>();
-
-  for (const payment of params.payments) {
-    if (!paymentMatchesProperty(payment, params.selectedPropertyId)) {
-      continue;
-    }
-
-    if (payment.status !== "posted" || payment.receipt_status === "voided") {
-      continue;
-    }
-
-    if (params.sentReceiptPaymentIds.has(payment.id)) {
-      continue;
-    }
-
-    if (!paidTenantIds.has(payment.tenant_id)) {
-      continue;
-    }
-
-    pendingTenantIds.add(payment.tenant_id);
-  }
-
-  return pendingTenantIds.size;
+  return params.payments.filter(
+    (payment) => !params.sentReceiptPaymentIds.has(payment.id),
+  ).length;
 }
 
 export async function getCurrentLandlordRentControlOverview(
   selectedPropertyId: string | null = null,
+  dueWindowDays: RentDueWindowDays = DUE_SOON_DAYS,
 ): Promise<RentControlOverview> {
   const landlord = await requireLandlord();
   const supabase = await createSupabaseServerClient();
@@ -488,44 +519,63 @@ export async function getCurrentLandlordRentControlOverview(
     properties.length <= 1
       ? (properties[0]?.name ?? "Your property")
       : validSelectedPropertyId
-        ? (properties.find((property) => property.id === validSelectedPropertyId)
-            ?.name ?? "All properties")
+        ? (properties.find(
+            (property) => property.id === validSelectedPropertyId,
+          )?.name ?? "All properties")
         : "All properties";
 
-  const [tenancies, payments, auditLogs, pendingGatewayResult] =
-    await Promise.all([
-      getActiveRentAlertTenanciesForLandlord(supabase, landlord.id),
-      getRentPaymentsForLandlord(supabase, landlord.id, {}),
-      listAuditLogsForLandlord(supabase, landlord.id, 50),
-      supabase
-        .from("gateway_payment_intents")
-        .select("id", { count: "exact", head: true })
-        .eq("landlord_id", landlord.id)
-        .eq("status", "paid")
-        .is("processed_payment_id", null),
-    ]);
+  const [tenancies, payments] = await Promise.all([
+    getActiveRentAlertTenanciesForLandlord(supabase, landlord.id),
+    getRentPaymentsForLandlord(supabase, landlord.id, {}),
+  ]);
+  const propertyTenancyIds = new Set(
+    tenancies
+      .filter((tenancy) =>
+        matchesPropertyFilter(
+          getTenancyPropertyId(tenancy),
+          validSelectedPropertyId,
+        ),
+      )
+      .map((tenancy) => tenancy.id),
+  );
+  payments.forEach((payment) => {
+    if (paymentMatchesProperty(payment, validSelectedPropertyId)) {
+      propertyTenancyIds.add(payment.tenancy_id);
+    }
+  });
+  const { data: pendingGatewayIntents, error: pendingGatewayError } =
+    await supabase
+      .from("gateway_payment_intents")
+      .select("id, tenancy_id")
+      .eq("landlord_id", landlord.id)
+      .eq("status", "paid")
+      .is("processed_payment_id", null)
+      .returns<{ id: string; tenancy_id: string | null }[]>();
 
-  if (pendingGatewayResult.error) {
-    throw pendingGatewayResult.error;
+  if (pendingGatewayError) {
+    throw pendingGatewayError;
   }
 
-  const pendingGatewayCount = pendingGatewayResult.count ?? 0;
+  const pendingGatewayCount = (pendingGatewayIntents ?? []).filter(
+    (intent) =>
+      !validSelectedPropertyId ||
+      (intent.tenancy_id !== null && propertyTenancyIds.has(intent.tenancy_id)),
+  ).length;
+  const auditLogs = await listAuditLogsForLandlord(
+    supabase,
+    landlord.id,
+    50,
+    validSelectedPropertyId,
+    Array.from(propertyTenancyIds),
+  );
 
   const snapshots = await buildTenancySnapshots({
     tenancies,
     landlordName: landlord.fullName,
     selectedPropertyId: validSelectedPropertyId,
+    dueWindowDays,
     supabase,
   });
-
-  const sentReceiptPaymentIds = new Set(
-    auditLogs
-      .filter(
-        (log) => log.eventType === AUDIT_EVENT_TYPES.receiptWhatsappPrepared,
-      )
-      .map((log) => log.entityId)
-      .filter((value): value is string => Boolean(value)),
-  );
 
   const summary = {
     paidCount: snapshots.filter((snapshot) => snapshot.isPaid).length,
@@ -538,11 +588,21 @@ export async function getCurrentLandlordRentControlOverview(
   };
 
   const rentNeedsAttention = buildNeedsAttentionFromSnapshots(snapshots);
-  const receiptNeedsAttention = buildReceiptNeedsAttentionItems({
+  const receiptCandidates = getReceiptCandidatePayments({
     payments,
     snapshots,
-    sentReceiptPaymentIds,
     selectedPropertyId: validSelectedPropertyId,
+  });
+  const sentReceiptPaymentIds = new Set(
+    await listPreparedReceiptPaymentIds(
+      supabase,
+      landlord.id,
+      receiptCandidates.map((payment) => payment.id),
+    ),
+  );
+  const receiptNeedsAttention = buildReceiptNeedsAttentionItems({
+    payments: receiptCandidates,
+    sentReceiptPaymentIds,
   });
 
   const needsAttention = [...rentNeedsAttention, ...receiptNeedsAttention].sort(
@@ -550,10 +610,8 @@ export async function getCurrentLandlordRentControlOverview(
   );
 
   const receiptsPendingCount = countReceiptsPending({
-    payments,
-    snapshots,
+    payments: receiptCandidates,
     sentReceiptPaymentIds,
-    selectedPropertyId: validSelectedPropertyId,
   });
 
   const recentActivity = auditLogs.filter((log) =>
@@ -571,6 +629,7 @@ export async function getCurrentLandlordRentControlOverview(
     landlordName,
     properties,
     selectedPropertyId: validSelectedPropertyId,
+    dueWindowDays,
     propertyFilterLabel,
     summary,
     needsAttention,

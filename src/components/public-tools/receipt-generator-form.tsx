@@ -99,6 +99,7 @@ export function ReceiptGeneratorForm({
   const [paidCreditSummary, setPaidCreditSummary] = useState<{
     identityKey: string;
     paidRemaining: number;
+    paidExpiresAt: string | null;
   } | null>(null);
   const [dismissedProIdentity, setDismissedProIdentity] = useState<string | null>(
     null,
@@ -152,10 +153,14 @@ export function ReceiptGeneratorForm({
           signal: controller.signal,
         });
         if (!response.ok) return;
-        const result = (await response.json()) as { paidRemaining?: number };
+        const result = (await response.json()) as {
+          paidRemaining?: number;
+          paidExpiresAt?: string | null;
+        };
         setPaidCreditSummary({
           identityKey: currentIdentityKey,
           paidRemaining: Number(result.paidRemaining ?? 0),
+          paidExpiresAt: result.paidExpiresAt ?? null,
         });
       } catch (error) {
         if (!(error instanceof DOMException && error.name === "AbortError")) {
@@ -222,7 +227,7 @@ export function ReceiptGeneratorForm({
               Choose your receipt
             </h2>
             <p className="mt-2 text-sm leading-6 text-text-muted">
-              Start with three free receipts, or buy 24 Pro receipts now for
+              Start with one free receipt, or buy 24 Pro receipts now for
               branded records without the free-tool disclaimer.
             </p>
           </div>
@@ -242,7 +247,7 @@ export function ReceiptGeneratorForm({
                 Free receipt
               </h3>
               <ul className="mt-4 space-y-2 text-sm leading-6 text-text-normal">
-                <li>✓ Three successful receipts</li>
+                <li>✓ One successful receipt</li>
                 <li>✓ Draw signatures on screen</li>
                 <li>✓ Download and share the PDF</li>
                 <li>✓ Small BOPA disclaimer</li>
@@ -275,6 +280,7 @@ export function ReceiptGeneratorForm({
                 <li>✓ Pro receipt design and PAID stamp</li>
                 <li>✓ No free-tool disclaimer</li>
                 <li>✓ Use paid credits before free credits</li>
+                <li>✓ Paid credits expire one month after payment</li>
               </ul>
               <div className="mt-5 space-y-3">
                 <button
@@ -371,6 +377,9 @@ export function ReceiptGeneratorForm({
                   </p>
                   <p className="mt-2 text-sm leading-6 text-text-muted">
                     Use your Pro design for this receipt at no extra charge.
+                    {paidCreditSummary.paidExpiresAt
+                      ? ` Available credits expire ${new Intl.DateTimeFormat("en-NG", { dateStyle: "medium" }).format(new Date(paidCreditSummary.paidExpiresAt))}.`
+                      : ""}
                   </p>
                   <button
                     type="button"

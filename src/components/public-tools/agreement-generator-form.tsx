@@ -229,7 +229,7 @@ export function AgreementGeneratorForm({
               Choose a free or Pro agreement
             </h2>
             <p className="mt-2 text-sm leading-6 text-text-muted">
-              Your first 3 tenancy agreements are free. Pro removes the BOPA
+              Your first tenancy agreement is free. Pro removes the BOPA
               watermark and footer from the finished PDF.
             </p>
           </div>
@@ -255,6 +255,7 @@ export function AgreementGeneratorForm({
                 <li>✓ Standard Nigerian tenancy agreement</li>
                 <li>✓ Add landlord, tenant, property, rent and term</li>
                 <li>✓ Preview, download and share on WhatsApp</li>
+                <li>✓ One free agreement generation</li>
                 <li>✓ Watermarked PDF</li>
               </ul>
               <button
@@ -288,6 +289,7 @@ export function AgreementGeneratorForm({
                 <li>✓ Pro agreement presentation</li>
                 <li>✓ Download PDF and share on WhatsApp</li>
                 <li>✓ Three successful Pro agreements</li>
+                <li>✓ Paid credits expire one month after payment</li>
               </ul>
               <div className="mt-6 space-y-3">
                 <button

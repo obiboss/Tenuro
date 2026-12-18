@@ -1209,6 +1209,7 @@ export async function getPublicTenantPaymentCheckout(params: {
     periodStart: intent.period_start,
     periodEnd: intent.period_end,
     receiptDownloadUrl,
+    receiptUnavailable: intent.status === "paid" && !receiptDownloadUrl,
     activationUrl: activation?.activationUrl ?? null,
     activationExpiresAt: activation?.expiresAt ?? null,
   };

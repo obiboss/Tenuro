@@ -308,6 +308,86 @@ export async function getExistingTenantClaimById(
   return data;
 }
 
+export async function getOpenExistingTenantClaimUnitIds(
+  supabase: SupabaseClient,
+  params: {
+    landlordId: string;
+    unitId?: string;
+    excludingClaimId?: string;
+  },
+) {
+  const queryForStatus = (status: "pending" | "submitted") => {
+    let query = supabase
+      .from("existing_tenant_claims")
+      .select("unit_id")
+      .eq("landlord_id", params.landlordId)
+      .eq("status", status)
+      .is("deleted_at", null);
+
+    if (params.unitId) {
+      query = query.eq("unit_id", params.unitId);
+    }
+
+    if (params.excludingClaimId) {
+      query = query.neq("id", params.excludingClaimId);
+    }
+
+    if (status === "pending") {
+      query = query.gt("token_expires_at", new Date().toISOString());
+    }
+
+    return query.returns<{ unit_id: string }[]>();
+  };
+
+  const [pendingResult, submittedResult] = await Promise.all([
+    queryForStatus("pending"),
+    queryForStatus("submitted"),
+  ]);
+
+  if (pendingResult.error) {
+    throw pendingResult.error;
+  }
+
+  if (submittedResult.error) {
+    throw submittedResult.error;
+  }
+
+  return [
+    ...pendingResult.data.map((claim) => claim.unit_id),
+    ...submittedResult.data.map((claim) => claim.unit_id),
+  ];
+}
+
+export async function updateExistingTenantClaimContact(
+  supabase: SupabaseClient,
+  params: {
+    claimId: string;
+    landlordId: string;
+    fullName: string;
+    phoneNumber: string;
+  },
+) {
+  const { data, error } = await supabase
+    .from("existing_tenant_claims")
+    .update({
+      tenant_full_name: params.fullName.trim(),
+      tenant_phone_number: params.phoneNumber,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", params.claimId)
+    .eq("landlord_id", params.landlordId)
+    .eq("status", "submitted")
+    .is("deleted_at", null)
+    .select(EXISTING_TENANT_CLAIM_DETAIL_SELECT)
+    .single<ExistingTenantClaimDetailRow>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
 export async function listExistingTenantClaimsForLandlord(
   supabase: SupabaseClient,
   landlordId: string,

@@ -200,7 +200,10 @@ export async function recordManualPaymentAction(
       return {
         ok: true,
         message:
-          "Payment recorded successfully. Receipt can be generated from payment history.",
+          isAppError(receiptError) &&
+          receiptError.code === "LANDLORD_RECEIPT_CREDITS_REQUIRED"
+            ? "Payment recorded successfully. Receipt credits are exhausted. Purchase the ₦5,000 monthly bundle for 10 receipt credits, then generate the tenant's receipt from payment history."
+            : "Payment recorded successfully. Receipt can be generated from payment history.",
         paymentId: result.paymentId,
       };
     }

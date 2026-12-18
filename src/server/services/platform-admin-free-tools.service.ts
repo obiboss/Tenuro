@@ -244,7 +244,60 @@ export async function getPlatformAdminFreeToolsReport(params: {
     );
   }
 
-  return mapReport(reportResult.data, reconciliationResult.data);
+  const report = recordValue(reportResult.data);
+  const reportedUsers = Array.isArray(report.top_users) ? report.top_users : [];
+  const identityFingerprints = [
+    ...new Set(
+      reportedUsers
+        .map((item) => String(recordValue(item).identity_fingerprint ?? ""))
+        .filter(Boolean),
+    ),
+  ];
+
+  if (identityFingerprints.length > 0) {
+    let packagesQuery = supabase
+      .from("public_document_credit_packages")
+      .select("identity_fingerprint, product_type, credits_remaining")
+      .in("identity_fingerprint", identityFingerprints)
+      .gt("credits_remaining", 0)
+      .gt("expires_at", new Date().toISOString());
+
+    if (params.product !== "both") {
+      packagesQuery = packagesQuery.eq("product_type", params.product);
+    }
+
+    const { data: activePackages, error: packagesError } =
+      await packagesQuery.returns<
+        {
+          identity_fingerprint: string;
+          product_type: PublicDocumentProduct;
+          credits_remaining: number;
+        }[]
+      >();
+    if (packagesError) throw packagesError;
+
+    const activeCreditsByIdentity = new Map<string, number>();
+    for (const creditPackage of activePackages ?? []) {
+      activeCreditsByIdentity.set(
+        creditPackage.identity_fingerprint,
+        (activeCreditsByIdentity.get(creditPackage.identity_fingerprint) ?? 0) +
+          Number(creditPackage.credits_remaining),
+      );
+    }
+
+    report.top_users = reportedUsers.map((item) => {
+      const user = recordValue(item);
+      return {
+        ...user,
+        paid_remaining:
+          activeCreditsByIdentity.get(
+            String(user.identity_fingerprint ?? ""),
+          ) ?? 0,
+      };
+    });
+  }
+
+  return mapReport(report, reconciliationResult.data);
 }
 
 export async function getPublicDocumentIdentityLinkingSetting() {

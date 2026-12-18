@@ -6,18 +6,20 @@ import {
   AUDIT_ENTITY_TYPES,
   AUDIT_EVENT_TYPES,
 } from "@/server/constants/audit-events";
+import { getUnavailableUnitIds } from "@/server/repositories/unit-availability.repository";
 import { AppError } from "@/server/errors/app-error";
 import {
   approveExistingTenantClaim,
   createExistingTenantClaim,
   createManualExistingTenantClaim,
+  getOpenExistingTenantClaimUnitIds,
   getExistingTenantClaimById,
   getExistingTenantClaimByTokenHash,
   listExistingTenantClaimsForLandlord,
   markExistingTenantClaimExpired,
-  rejectExistingTenantClaim,
   submitExistingTenantClaim,
   updateExistingTenantClaimArrears,
+  updateExistingTenantClaimContact,
   type ExistingTenantClaimPaymentFrequency,
 } from "@/server/repositories/existing-tenant-claims.repository";
 import {
@@ -60,7 +62,6 @@ import type {
   CreateExistingTenantClaimInput,
   CreateManualExistingTenantInput,
   ExistingTenantRentCycleInput,
-  RejectExistingTenantClaimInput,
   SubmitExistingTenantClaimInput,
   UpdateExistingTenantClaimArrearsInput,
 } from "@/server/validators/existing-tenant-claim.schema";
@@ -79,6 +80,7 @@ type ExistingTenantClaimUnitProperty = {
 export type ExistingTenantClaimUnitOption = {
   label: string;
   value: string;
+  propertyId: string;
   propertyName: string;
   unitIdentifier: string;
   buildingName: string | null;
@@ -132,7 +134,9 @@ function resolveUnitProperty(
   unitWithProperty: Awaited<ReturnType<typeof getUnitWithPropertyById>>,
 ): ExistingTenantClaimUnitProperty | null {
   const propertyRelation = unitWithProperty.properties as
-    ExistingTenantClaimUnitProperty | ExistingTenantClaimUnitProperty[] | null;
+    | ExistingTenantClaimUnitProperty
+    | ExistingTenantClaimUnitProperty[]
+    | null;
 
   if (Array.isArray(propertyRelation)) {
     return propertyRelation[0] ?? null;
@@ -266,7 +270,8 @@ async function writeExistingTenantClaimAudit(params: {
   propertyId: string | null;
   actorProfileId: string | null;
   actorRole:
-    typeof AUDIT_ACTOR_ROLES.landlord | typeof AUDIT_ACTOR_ROLES.tenant;
+    | typeof AUDIT_ACTOR_ROLES.landlord
+    | typeof AUDIT_ACTOR_ROLES.tenant;
   eventType: ExistingTenantClaimAuditEventType;
   entityId: string;
   description: string;
@@ -292,11 +297,13 @@ export async function getCurrentLandlordExistingTenantClaimUnitOptions() {
   const landlord = await requireLandlordPlatformOperator();
   const supabase = await createSupabaseServerClient();
 
-  const { data, error } = await supabase
-    .from("units")
-    .select(
-      `
+  const [unitsResult, unavailableIds] = await Promise.all([
+    supabase
+      .from("units")
+      .select(
+        `
       id,
+      property_id,
       unit_identifier,
       building_name,
       unit_type,
@@ -309,49 +316,59 @@ export async function getCurrentLandlordExistingTenantClaimUnitOptions() {
       properties!inner (
         id,
         landlord_id,
-        property_name
+        property_name,
+        deleted_at,
+        archived_at
       )
     `,
-    )
-    .eq("properties.landlord_id", landlord.id)
-    .is("deleted_at", null)
-    .not("status", "in", "(archived,unavailable,under_renovation)")
-    .order("created_at", { ascending: false });
+      )
+      .eq("properties.landlord_id", landlord.id)
+      .is("properties.deleted_at", null)
+      .is("properties.archived_at", null)
+      .eq("status", "vacant")
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false }),
+    getUnavailableUnitIds(supabase, landlord.id),
+  ]);
 
-  if (error) {
-    throw error;
+  if (unitsResult.error) {
+    throw unitsResult.error;
   }
 
-  return data.map((unit) => {
-    const property = Array.isArray(unit.properties)
-      ? unit.properties[0]
-      : unit.properties;
+  return unitsResult.data
+    .filter((unit) => !unavailableIds.has(unit.id))
+    .map((unit) => {
+      const property = Array.isArray(unit.properties)
+        ? unit.properties[0]
+        : unit.properties;
 
-    const propertyName = property?.property_name ?? "Property";
-    const unitIdentifier = String(unit.unit_identifier);
-    const buildingName =
-      typeof unit.building_name === "string" ? unit.building_name : null;
+      const propertyName = property?.property_name ?? "Property";
+      const unitIdentifier = String(unit.unit_identifier);
+      const buildingName =
+        typeof unit.building_name === "string" ? unit.building_name : null;
 
-    return {
-      label: `${propertyName} · ${
-        buildingName ? `${buildingName} · ` : ""
-      }${unitIdentifier}`,
-      value: String(unit.id),
-      propertyName,
-      unitIdentifier,
-      buildingName,
-      unitType: unit.unit_type as UnitType,
-      rentFrequency: unit.rent_frequency as ExistingTenantClaimPaymentFrequency,
-      rentAmount: Number(unit.rent_amount),
-      annualRent:
-        typeof unit.annual_rent === "number" ? unit.annual_rent : null,
-      monthlyRent:
-        typeof unit.monthly_rent === "number" ? unit.monthly_rent : null,
-      currencyCode:
-        typeof unit.currency_code === "string" ? unit.currency_code : "NGN",
-      status: unit.status as UnitStatus,
-    } satisfies ExistingTenantClaimUnitOption;
-  });
+      return {
+        label: `${propertyName} · ${
+          buildingName ? `${buildingName} · ` : ""
+        }${unitIdentifier}`,
+        value: String(unit.id),
+        propertyId: String(unit.property_id),
+        propertyName,
+        unitIdentifier,
+        buildingName,
+        unitType: unit.unit_type as UnitType,
+        rentFrequency:
+          unit.rent_frequency as ExistingTenantClaimPaymentFrequency,
+        rentAmount: Number(unit.rent_amount),
+        annualRent:
+          typeof unit.annual_rent === "number" ? unit.annual_rent : null,
+        monthlyRent:
+          typeof unit.monthly_rent === "number" ? unit.monthly_rent : null,
+        currencyCode:
+          typeof unit.currency_code === "string" ? unit.currency_code : "NGN",
+        status: unit.status as UnitStatus,
+      } satisfies ExistingTenantClaimUnitOption;
+    });
 }
 
 export async function createExistingTenantClaimForCurrentLandlord(
@@ -376,14 +393,25 @@ export async function createExistingTenantClaimForCurrentLandlord(
     );
   }
 
+  const [activeTenancy, pendingTenancy, openClaimUnitIds] = await Promise.all([
+    getActiveTenancyForUnit(supabase, input.unitId),
+    getPendingAgreementTenancyForUnit(supabase, input.unitId),
+    getOpenExistingTenantClaimUnitIds(supabase, {
+      landlordId: landlord.id,
+      unitId: input.unitId,
+    }),
+  ]);
+
   if (
-    unit.status === "archived" ||
-    unit.status === "unavailable" ||
-    unit.status === "under_renovation"
+    unit.status !== "vacant" ||
+    (await getUnavailableUnitIds(supabase, landlord.id)).has(unit.id) ||
+    activeTenancy ||
+    pendingTenancy ||
+    openClaimUnitIds.length > 0
   ) {
     throw new AppError(
       "UNIT_NOT_AVAILABLE",
-      "This unit cannot receive an existing tenant claim link.",
+      "This unit is no longer available for an existing tenant claim.",
       400,
     );
   }
@@ -449,13 +477,22 @@ export async function createManualExistingTenantForCurrentLandlord(
   const supabase = await createSupabaseServerClient();
   const adminSupabase = createSupabaseAdminClient();
 
-  const [unit, unitWithProperty, activeTenancy, pendingTenancy] =
-    await Promise.all([
-      getUnitById(supabase, input.unitId),
-      getUnitWithPropertyById(supabase, input.unitId),
-      getActiveTenancyForUnit(supabase, input.unitId),
-      getPendingAgreementTenancyForUnit(supabase, input.unitId),
-    ]);
+  const [
+    unit,
+    unitWithProperty,
+    activeTenancy,
+    pendingTenancy,
+    openClaimUnitIds,
+  ] = await Promise.all([
+    getUnitById(supabase, input.unitId),
+    getUnitWithPropertyById(supabase, input.unitId),
+    getActiveTenancyForUnit(supabase, input.unitId),
+    getPendingAgreementTenancyForUnit(supabase, input.unitId),
+    getOpenExistingTenantClaimUnitIds(supabase, {
+      landlordId: landlord.id,
+      unitId: input.unitId,
+    }),
+  ]);
 
   const property = resolveUnitProperty(unitWithProperty);
 
@@ -467,18 +504,17 @@ export async function createManualExistingTenantForCurrentLandlord(
     );
   }
 
-  if (activeTenancy || pendingTenancy) {
+  if (activeTenancy || pendingTenancy || openClaimUnitIds.length > 0) {
     throw new AppError(
       "UNIT_ALREADY_HAS_TENANCY",
-      "This unit already has a tenancy record.",
+      "This unit already has a tenancy or another tenant claim under review.",
       400,
     );
   }
 
   if (
-    unit.status === "archived" ||
-    unit.status === "unavailable" ||
-    unit.status === "under_renovation"
+    unit.status !== "vacant" ||
+    (await getUnavailableUnitIds(supabase, landlord.id)).has(unit.id)
   ) {
     throw new AppError(
       "UNIT_NOT_AVAILABLE",
@@ -731,7 +767,11 @@ export async function updateExistingTenantClaimArrearsForCurrentLandlord(
   const unitRentAmount = Number(claim.units?.rent_amount ?? 0);
   const unitRentFrequency = claim.units?.rent_frequency;
 
-  if (!unitRentFrequency || !Number.isFinite(unitRentAmount) || unitRentAmount <= 0) {
+  if (
+    !unitRentFrequency ||
+    !Number.isFinite(unitRentAmount) ||
+    unitRentAmount <= 0
+  ) {
     throw new AppError(
       "UNIT_RENT_MISSING",
       "Set the unit rent amount and collection frequency before calculating arrears.",
@@ -784,6 +824,41 @@ export async function updateExistingTenantClaimArrearsForCurrentLandlord(
   return updatedClaim;
 }
 
+export async function updateExistingTenantClaimContactForCurrentLandlord(input: {
+  claimId: string;
+  fullName: string;
+  phoneNumber: string;
+}) {
+  const landlord = await requireLandlordPlatformOperator();
+  const supabase = await createSupabaseServerClient();
+  const claim = await getExistingTenantClaimById(supabase, input.claimId);
+
+  if (claim.landlord_id !== landlord.id) {
+    throw new AppError(
+      "FORBIDDEN",
+      "You do not have permission to update this existing tenant claim.",
+      403,
+    );
+  }
+
+  if (claim.status !== "submitted") {
+    throw new AppError(
+      "CLAIM_NOT_EDITABLE",
+      "Tenant contact details can only be changed while the claim is under review.",
+      400,
+    );
+  }
+
+  const phoneNumber = normalisePhoneNumber(input.phoneNumber).e164;
+
+  return updateExistingTenantClaimContact(supabase, {
+    claimId: claim.id,
+    landlordId: landlord.id,
+    fullName: input.fullName,
+    phoneNumber,
+  });
+}
+
 export async function approveExistingTenantClaimForCurrentLandlord(
   input: ApproveExistingTenantClaimInput,
 ) {
@@ -827,19 +902,28 @@ export async function approveExistingTenantClaimForCurrentLandlord(
       getPendingAgreementTenancyForUnit(supabase, claim.unit_id),
     ]);
 
-  if (existingUnitTenancy || existingPendingUnitTenancy) {
+  const otherOpenClaimUnitIds = await getOpenExistingTenantClaimUnitIds(
+    supabase,
+    {
+      landlordId: landlord.id,
+      unitId: claim.unit_id,
+      excludingClaimId: claim.id,
+    },
+  );
+
+  if (
+    existingUnitTenancy ||
+    existingPendingUnitTenancy ||
+    otherOpenClaimUnitIds.length > 0
+  ) {
     throw new AppError(
       "UNIT_ALREADY_HAS_TENANCY",
-      "This unit already has an active tenancy.",
+      "This unit already has a tenancy or another tenant claim under review.",
       400,
     );
   }
 
-  if (
-    unit.status === "archived" ||
-    unit.status === "unavailable" ||
-    unit.status === "under_renovation"
-  ) {
+  if (unit.status !== "vacant") {
     throw new AppError(
       "UNIT_NOT_AVAILABLE_FOR_TENANCY",
       "This unit is not available for tenancy approval.",
@@ -981,7 +1065,8 @@ export async function approveExistingTenantClaimForCurrentLandlord(
     confirmedRentAmount: rentAmount,
     confirmedMoveInDate: input.confirmedMoveInDate,
     confirmedCurrentDueDate: currentPeriodStart,
-    confirmedNextRentDueDate: tenancy.next_rent_charge_date ?? confirmedPeriod.nextRentDueDate,
+    confirmedNextRentDueDate:
+      tenancy.next_rent_charge_date ?? confirmedPeriod.nextRentDueDate,
     openingBalance: input.openingBalance,
     reviewNotes: input.reviewNotes?.trim() || null,
     approvedTenantId: tenant.id,
@@ -1043,43 +1128,15 @@ export async function approveExistingTenantClaimForCurrentLandlord(
   };
 }
 
-export async function rejectExistingTenantClaimForCurrentLandlord(
-  input: RejectExistingTenantClaimInput,
+export async function deleteExistingTenantClaimForCurrentLandlord(
+  claimId: string,
 ) {
   const landlord = await requireLandlordPlatformOperator();
   const supabase = await createSupabaseServerClient();
-  const claim = await getExistingTenantClaimById(supabase, input.claimId);
-
-  if (claim.landlord_id !== landlord.id) {
-    throw new AppError(
-      "FORBIDDEN",
-      "You do not have permission to reject this existing tenant claim.",
-      403,
-    );
-  }
-
-  const rejectedClaim = await rejectExistingTenantClaim(supabase, {
-    claimId: input.claimId,
-    landlordId: landlord.id,
-    reviewedBy: landlord.id,
-    reason: input.reason,
+  const { error } = await supabase.rpc("delete_landlord_tenant_under_review", {
+    p_record_id: claimId,
+    p_record_type: "claim",
+    p_landlord_id: landlord.id,
   });
-
-  await writeExistingTenantClaimAudit({
-    landlordId: landlord.id,
-    unitId: claim.unit_id,
-    propertyId: claim.units?.properties?.id ?? null,
-    actorProfileId: landlord.id,
-    actorRole: AUDIT_ACTOR_ROLES.landlord,
-    eventType: AUDIT_EVENT_TYPES.tenantRejected,
-    entityId: claim.id,
-    description: "Existing tenant claim was rejected.",
-    metadata: {
-      existing_tenant_claim_id: claim.id,
-      tenant_full_name: claim.tenant_full_name,
-      rejected_reason: input.reason,
-    },
-  });
-
-  return rejectedClaim;
+  if (error) throw error;
 }

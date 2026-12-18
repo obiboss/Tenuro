@@ -7,14 +7,15 @@ import {
   approveTenantSchema,
   createTenantShellSchema,
   rejectTenantSchema,
+  updateTenantContactSchema,
   updateTenantSchema,
   waitlistTenantSchema,
 } from "@/server/validators/tenant.schema";
 import {
+  deleteTenantUnderReviewForCurrentLandlord,
   approveTenantForCurrentLandlord,
   archiveTenantForCurrentLandlord,
   createTenantShellForCurrentLandlord,
-  rejectTenantForCurrentLandlord,
   updateTenantForCurrentLandlord,
   waitlistTenantForCurrentLandlord,
 } from "@/server/services/tenants.service";
@@ -102,6 +103,37 @@ export async function updateTenantAction(
   }
 }
 
+export async function updateTenantContactAction(
+  tenantId: string,
+  _previousState: TenantActionState,
+  formData: FormData,
+): Promise<TenantActionState> {
+  try {
+    const parsed = updateTenantContactSchema.parse({
+      fullName: formData.get("fullName"),
+      phoneNumber: formData.get("phoneNumber"),
+    });
+
+    await updateTenantForCurrentLandlord(tenantId, parsed);
+
+    revalidatePath("/tenants");
+    revalidatePath(`/tenants/${tenantId}`);
+    revalidatePath("/overview");
+
+    return successResult("Tenant contact details saved.");
+  } catch (error) {
+    console.error("updateTenantContactAction failed:", error);
+
+    const result = errorResult(error);
+
+    return {
+      ok: false,
+      message: result.message,
+      fieldErrors: "fieldErrors" in result ? result.fieldErrors : undefined,
+    };
+  }
+}
+
 export async function approveTenantAction(
   _previousState: TenantActionState,
   formData: FormData,
@@ -143,31 +175,41 @@ export async function rejectTenantAction(
   formData: FormData,
 ): Promise<TenantActionState> {
   try {
-    const parsed = rejectTenantSchema.parse({
+    rejectTenantSchema.parse({
       tenantId: formData.get("tenantId"),
       reason: formData.get("reason"),
     });
-
-    await rejectTenantForCurrentLandlord(parsed.tenantId, {
-      tenantId: parsed.tenantId,
-      reason: parsed.reason,
-    });
-
-    revalidatePath("/tenants");
-    revalidatePath(`/tenants/${parsed.tenantId}`);
-
-    return successResult("Tenant rejected.");
   } catch (error) {
-    console.error("rejectTenantAction failed:", error);
-
     const result = errorResult(error);
-
     return {
       ok: false,
       message: result.message,
       fieldErrors: "fieldErrors" in result ? result.fieldErrors : undefined,
     };
   }
+  return deleteTenantAction(_previousState, formData);
+}
+
+export async function deleteTenantAction(
+  _previousState: TenantActionState,
+  formData: FormData,
+): Promise<TenantActionState> {
+  try {
+    const parsed = approveTenantSchema.parse({
+      tenantId: formData.get("tenantId"),
+    });
+    await deleteTenantUnderReviewForCurrentLandlord(parsed.tenantId);
+    revalidatePath("/tenants");
+    revalidatePath("/overview");
+    revalidatePath("/properties");
+    revalidatePath("/existing-tenant-claims");
+    revalidatePath("/tenants/new");
+    revalidatePath("/tenants/existing/new");
+  } catch (error) {
+    const result = errorResult(error);
+    return { ok: false, message: result.message };
+  }
+  redirect("/tenants");
 }
 
 export async function waitlistTenantAction(

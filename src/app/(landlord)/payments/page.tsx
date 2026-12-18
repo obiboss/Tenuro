@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { ManualPaymentForm } from "@/components/payment/manual-payment-form";
 import { PaymentList } from "@/components/payment/payment-list";
 import { PendingPaymentClaimsPanel } from "@/components/payment/pending-payment-claims-panel";
+import { LandlordDocumentCreditsButton } from "@/components/payment/landlord-document-credits-button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionCard } from "@/components/ui/section-card";
@@ -20,6 +21,7 @@ type PaymentsPageProps = {
   searchParams: Promise<{
     filter?: string;
     tab?: string;
+    documentCredits?: string;
   }>;
 };
 
@@ -157,6 +159,23 @@ export default async function PaymentsPage({
         confirmationCount={paymentClaims.length}
         filter={isThisYearFilter ? "this_year" : undefined}
       />
+
+      <section id="document-credits" className="space-y-3 rounded-card border border-border-soft bg-surface p-4">
+        {resolvedSearchParams.documentCredits === "success" ? (
+          <p role="status" className="text-sm font-bold text-success">
+            Payment verified. Your document credits are ready to use.
+          </p>
+        ) : resolvedSearchParams.documentCredits === "failed" ? (
+          <p role="alert" className="text-sm font-bold text-danger">
+            Payment could not be verified. If you were charged, contact support before trying again.
+          </p>
+        ) : null}
+        <h2 className="font-extrabold text-text-strong">Landlord document credits</h2>
+        <div className="grid gap-3 md:grid-cols-2">
+          <LandlordDocumentCreditsButton product="receipt" />
+          <LandlordDocumentCreditsButton product="tenancy_agreement" />
+        </div>
+      </section>
 
       {activeTab === "confirm" ? (
         <SectionCard

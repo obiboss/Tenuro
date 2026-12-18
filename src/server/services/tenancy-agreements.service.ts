@@ -40,6 +40,11 @@ import { createSupabaseServerClient } from "@/server/supabase/server";
 import { sha256Hex } from "@/server/utils/crypto";
 import { normalisePhoneNumber } from "@/server/utils/phone";
 import {
+  consumeLandlordDocumentCredit,
+  releaseLandlordDocumentCredit,
+} from "@/server/services/landlord-document-credits.service";
+import { queueLandlordInAppNotification } from "@/server/services/notification-queue.service";
+import {
   generateSecureToken,
   getExpiryDateFromNow,
 } from "@/server/utils/tokens";
@@ -332,6 +337,21 @@ export async function generateTenancyAgreementForCurrentLandlord(
     return existingAgreement;
   }
 
+  const credit = await consumeLandlordDocumentCredit({
+    landlordId: landlord.id,
+    product: "tenancy_agreement",
+    workflowKey: tenancy.id,
+  });
+  if (!credit.allowed) {
+    throw new AppError(
+      "LANDLORD_AGREEMENT_CREDITS_REQUIRED",
+      "Your free tenancy agreement has been used and no active paid credits remain. Purchase the ₦20,000 monthly bundle for 5 agreement credits.",
+      402,
+    );
+  }
+
+  let agreementCreated = false;
+  try {
   const snapshots = buildSnapshots({
     landlord,
     tenancy,
@@ -362,6 +382,7 @@ export async function generateTenancyAgreementForCurrentLandlord(
     agreementTemplateId: resolvedTemplate.templateId,
     ...snapshots,
   });
+  agreementCreated = true;
 
   await writeAuditLog({
     landlordId: landlord.id,
@@ -382,7 +403,38 @@ export async function generateTenancyAgreementForCurrentLandlord(
     },
   });
 
+  if (credit.creditType === "free" && !credit.replay) {
+    await queueLandlordInAppNotification({
+      landlordId: landlord.id,
+      tenantId: tenancy.tenant_id,
+      messageBody:
+        "Your one free tenancy-agreement generation has been used. To generate agreements for more tenants, purchase the ₦20,000 monthly bundle for 5 tenancy-agreement PDF credits.",
+    }).catch((error: unknown) => {
+      console.error("Could not notify landlord that the free agreement was used.", {
+        tenancyId: tenancy.id,
+        error,
+      });
+    });
+  }
+
   return agreement;
+  } catch (error) {
+    if (!credit.replay && !agreementCreated) {
+      try {
+        await releaseLandlordDocumentCredit({
+          landlordId: landlord.id,
+          product: "tenancy_agreement",
+          workflowKey: tenancy.id,
+        });
+      } catch (releaseError) {
+        console.error("Failed to restore landlord agreement credit.", {
+          tenancyId: tenancy.id,
+          releaseError,
+        });
+      }
+    }
+    throw error;
+  }
 }
 
 export async function saveTenancyAgreementDraftForCurrentLandlord(

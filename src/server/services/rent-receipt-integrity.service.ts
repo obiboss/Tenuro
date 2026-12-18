@@ -12,7 +12,7 @@ import {
 } from "@/server/repositories/payments.repository";
 import { writeSystemAuditLog } from "@/server/services/audit-log.service";
 import {
-  renderRentReceiptPdf,
+  renderLandlordRentReceiptPdf,
   type RentReceiptPaymentBreakdown,
 } from "@/server/services/receipt-pdf.service";
 import { assertReceiptMatchesPayment } from "@/server/services/tenancy-financial-integrity.service";
@@ -20,6 +20,11 @@ import {
   createSignedRentReceiptPdfUrl,
   uploadRentReceiptPdf,
 } from "@/server/services/storage.service";
+import {
+  consumeLandlordDocumentCredit,
+  releaseLandlordDocumentCredit,
+} from "@/server/services/landlord-document-credits.service";
+import { queueLandlordInAppNotification } from "@/server/services/notification-queue.service";
 
 function buildReceiptNumber(paymentId: string) {
   return `REC-${paymentId.slice(0, 8).toUpperCase()}`;
@@ -198,7 +203,72 @@ export async function generateCanonicalRentReceipt(params: {
     payment: paymentForPdf,
   });
 
-  const pdfBuffer = await renderRentReceiptPdf(paymentForPdf, paymentBreakdown);
+  const credit = await consumeLandlordDocumentCredit({
+    landlordId: paymentForPdf.landlord_id,
+    product: "receipt",
+    workflowKey: paymentForPdf.id,
+  });
+
+  if (!credit.allowed) {
+    if (paymentForPdf.receipt_status !== "failed") {
+      const landlordMessage =
+        "A tenant's rent payment was confirmed, but no receipt was generated because your free and paid receipt credits are exhausted. Purchase the ₦5,000 monthly bundle for 10 receipt credits to issue the tenant's receipt.";
+      await queueLandlordInAppNotification({
+        landlordId: paymentForPdf.landlord_id,
+        tenantId: paymentForPdf.tenant_id,
+        messageBody: landlordMessage,
+      }).catch((error: unknown) => {
+        console.error("Could not notify landlord about exhausted receipt credits.", {
+          paymentId: paymentForPdf.id,
+          error,
+        });
+      });
+    }
+    const { error: statusError } = await params.supabase
+      .from("rent_payments")
+      .update({ receipt_status: "failed" })
+      .eq("id", paymentForPdf.id)
+      .eq("status", "posted")
+      .is("receipt_path", null);
+    if (statusError) throw statusError;
+    return {
+      payment: paymentForPdf,
+      receiptDownloadUrl: null,
+      wasReplay: false,
+    };
+  }
+
+  let pdfBuffer: Buffer;
+  try {
+    const { data: landlordProfile, error: landlordError } = await params.supabase
+      .from("profiles")
+      .select("full_name, phone_number")
+      .eq("id", paymentForPdf.landlord_id)
+      .single<{ full_name: string; phone_number: string | null }>();
+    if (landlordError) throw landlordError;
+    pdfBuffer = await renderLandlordRentReceiptPdf({
+      payment: paymentForPdf,
+      landlord: {
+        fullName: landlordProfile.full_name,
+        phoneNumber: landlordProfile.phone_number,
+      },
+      breakdown: paymentBreakdown,
+    });
+  } catch (error) {
+    try {
+      await releaseLandlordDocumentCredit({
+        landlordId: paymentForPdf.landlord_id,
+        product: "receipt",
+        workflowKey: paymentForPdf.id,
+      });
+    } catch (releaseError) {
+      console.error("Failed to restore landlord receipt credit.", {
+        paymentId: paymentForPdf.id,
+        releaseError,
+      });
+    }
+    throw error;
+  }
 
   const receiptPath = buildReceiptPath({
     landlordId: params.payment.landlord_id,
@@ -207,17 +277,40 @@ export async function generateCanonicalRentReceipt(params: {
     paymentId: params.payment.id,
   });
 
-  await uploadRentReceiptPdf({
-    path: receiptPath,
-    pdfBuffer,
-  });
+  try {
+    await uploadRentReceiptPdf({ path: receiptPath, pdfBuffer });
+  } catch (error) {
+    await releaseLandlordDocumentCredit({
+      landlordId: paymentForPdf.landlord_id,
+      product: "receipt",
+      workflowKey: paymentForPdf.id,
+    });
+    throw error;
+  }
 
-  const updatedPayment = await persistRentPaymentReceipt({
-    supabase: params.supabase,
-    paymentId: params.payment.id,
-    receiptPath,
-    receiptNumber,
-  });
+  let updatedPayment: RentPaymentRow;
+  try {
+    updatedPayment = await persistRentPaymentReceipt({
+      supabase: params.supabase,
+      paymentId: params.payment.id,
+      receiptPath,
+      receiptNumber,
+    });
+  } catch (error) {
+    try {
+      await releaseLandlordDocumentCredit({
+        landlordId: paymentForPdf.landlord_id,
+        product: "receipt",
+        workflowKey: paymentForPdf.id,
+      });
+    } catch (releaseError) {
+      console.error("Failed to restore landlord receipt credit after persistence failed.", {
+        paymentId: paymentForPdf.id,
+        releaseError,
+      });
+    }
+    throw error;
+  }
 
   const didPersistReceipt = updatedPayment.receipt_path === receiptPath;
 
@@ -243,6 +336,19 @@ export async function generateCanonicalRentReceipt(params: {
         bopa_service_fee_percentage: paymentBreakdown.feePercentage,
       },
     });
+    if (credit.creditType === "free" && !credit.replay) {
+      await queueLandlordInAppNotification({
+        landlordId: updatedPayment.landlord_id,
+        tenantId: updatedPayment.tenant_id,
+        messageBody:
+          "Your one free rent receipt has been generated. To issue receipts for future tenant payments, purchase the ₦5,000 monthly bundle for 10 receipt credits.",
+      }).catch((error: unknown) => {
+        console.error("Could not notify landlord that the free receipt was used.", {
+          paymentId: updatedPayment.id,
+          error,
+        });
+      });
+    }
   }
 
   const receiptDownloadUrl = updatedPayment.receipt_path

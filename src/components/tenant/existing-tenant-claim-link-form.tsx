@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { createExistingTenantClaimAction } from "@/actions/existing-tenant-claims.actions";
 import { initialExistingTenantClaimActionState } from "@/actions/existing-tenant-claims.state";
@@ -19,12 +20,50 @@ type ExistingTenantClaimLinkFormProps = {
 export function ExistingTenantClaimLinkForm({
   units,
 }: ExistingTenantClaimLinkFormProps) {
+  const router = useRouter();
   const [state, formAction, isPending] = useActionState(
     createExistingTenantClaimAction,
     initialExistingTenantClaimActionState,
   );
 
-  const unitOptions = units.map((unit) => ({
+  const properties = useMemo(
+    () =>
+      Array.from(
+        new Map(
+          units.map((unit) => [unit.propertyId, unit.propertyName] as const),
+        ),
+      ).map(([id, name]) => ({ id, name })),
+    [units],
+  );
+  const [storedPropertyId, setSelectedPropertyId] = useState(
+    properties[0]?.id ?? "",
+  );
+  const selectedPropertyId = properties.some(
+    (property) => property.id === storedPropertyId,
+  )
+    ? storedPropertyId
+    : (properties[0]?.id ?? "");
+  const propertyUnits = useMemo(
+    () => units.filter((unit) => unit.propertyId === selectedPropertyId),
+    [selectedPropertyId, units],
+  );
+  const [storedUnitId, setSelectedUnitId] = useState(
+    propertyUnits[0]?.value ?? "",
+  );
+
+  const selectedUnitId = propertyUnits.some(
+    (unit) => unit.value === storedUnitId,
+  )
+    ? storedUnitId
+    : (propertyUnits[0]?.value ?? "");
+
+  useEffect(() => {
+    if (state.ok) {
+      router.refresh();
+    }
+  }, [router, state.claimId, state.ok]);
+
+  const unitOptions = propertyUnits.map((unit) => ({
     label: unit.label,
     value: unit.value,
   }));
@@ -67,7 +106,7 @@ export function ExistingTenantClaimLinkForm({
       ) : (
         <TrustNotice
           title="Invite the existing tenant"
-          description="Enter their name and phone number, then choose the apartment they already occupy."
+          description="Enter their name and phone number, then choose an available apartment or unit."
           icon={
             <MessageCircle aria-hidden="true" size={22} strokeWidth={2.6} />
           }
@@ -91,10 +130,35 @@ export function ExistingTenantClaimLinkForm({
       <input type="hidden" name="note" value="" />
 
       <Select
-        label="Occupied unit"
+        label="Property"
+        name="propertyId"
+        options={properties.map((property) => ({
+          label: property.name,
+          value: property.id,
+        }))}
+        value={selectedPropertyId}
+        onChange={(event) => {
+          const nextPropertyId = event.target.value;
+          setSelectedPropertyId(nextPropertyId);
+          setSelectedUnitId(
+            units.find((unit) => unit.propertyId === nextPropertyId)?.value ??
+              "",
+          );
+        }}
+        required
+      />
+
+      <Select
+        label="Available unit"
         name="unitId"
         options={unitOptions}
+        placeholder={
+          unitOptions.length ? "Select an apartment" : "NO VACANT APARTMENT"
+        }
+        value={selectedUnitId}
+        onChange={(event) => setSelectedUnitId(event.target.value)}
         error={state.fieldErrors?.unitId?.[0]}
+        disabled={propertyUnits.length === 0}
         required
       />
 
@@ -120,7 +184,7 @@ export function ExistingTenantClaimLinkForm({
         type="submit"
         isLoading={isPending}
         fullWidth
-        disabled={units.length === 0}
+        disabled={units.length === 0 || propertyUnits.length === 0}
       >
         Prepare tenant link
       </Button>

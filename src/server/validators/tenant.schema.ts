@@ -25,6 +25,11 @@ export const updateTenantSchema = z.object({
   landlordNotes: z.string().max(2000).optional(),
 });
 
+export const updateTenantContactSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter the tenant name.").max(120),
+  phoneNumber: phoneSchema,
+});
+
 export const approveTenantSchema = z.object({
   tenantId: uuidSchema,
 });

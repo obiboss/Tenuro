@@ -73,7 +73,7 @@ export function TenantShellForm({ vacantUnits }: TenantShellFormProps) {
             placeholder={
               unitOptions.length > 0
                 ? "Select the tenant's unit"
-                : "No vacant unit available"
+                : "NO VACANT APARTMENT"
             }
             options={unitOptions}
             error={state.fieldErrors?.unitId?.[0]}

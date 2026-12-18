@@ -3,6 +3,7 @@ import {
   AUDIT_ENTITY_TYPES,
   AUDIT_EVENT_TYPES,
 } from "@/server/constants/audit-events";
+import { getUnavailableUnitIds } from "@/server/repositories/unit-availability.repository";
 import { AppError } from "@/server/errors/app-error";
 import { getActiveGuarantorForTenant } from "@/server/repositories/guarantors.repository";
 import { getPropertyById } from "@/server/repositories/properties.repository";
@@ -12,7 +13,6 @@ import {
   createTenantShell,
   getTenantById,
   getTenantsForLandlord,
-  rejectTenant,
   updateTenant,
   waitlistTenant,
 } from "@/server/repositories/tenants.repository";
@@ -32,7 +32,6 @@ import { createTenantKycDocumentLinks } from "@/server/services/storage.service"
 import { normalisePhoneNumber } from "@/server/utils/phone";
 import type {
   CreateTenantShellInput,
-  RejectTenantInput,
   UpdateTenantInput,
   WaitlistTenantInput,
 } from "@/server/validators/tenant.schema";
@@ -251,7 +250,10 @@ export async function createTenantShellForCurrentLandlord(
     );
   }
 
-  if (unit.status !== "vacant") {
+  if (
+    unit.status !== "vacant" ||
+    (await getUnavailableUnitIds(supabase, landlord.id)).has(unit.id)
+  ) {
     throw new AppError(
       "UNIT_NOT_AVAILABLE",
       "This unit is not vacant. Please select another unit.",
@@ -406,71 +408,17 @@ export async function approveTenantForCurrentLandlord(tenantId: string) {
   return approvedTenant;
 }
 
-export async function rejectTenantForCurrentLandlord(
+export async function deleteTenantUnderReviewForCurrentLandlord(
   tenantId: string,
-  input: RejectTenantInput,
 ) {
   const landlord = await requireLandlordPlatformOperator();
   const supabase = await createSupabaseServerClient();
-
-  const tenant = await getTenantById(supabase, tenantId);
-
-  if (tenant.landlord_id !== landlord.id) {
-    throw new AppError(
-      "FORBIDDEN",
-      "You do not have permission to reject this tenant.",
-      403,
-    );
-  }
-
-  if (
-    tenant.onboarding_status !== "invited" &&
-    !isSubmittedForLandlordReview(tenant.onboarding_status) &&
-    tenant.onboarding_status !== "waitlisted"
-  ) {
-    throw new AppError(
-      "TENANT_REVIEW_CLOSED",
-      "This tenant can no longer be rejected from this review stage.",
-      400,
-    );
-  }
-
-  const rejectedTenant = await rejectTenant(supabase, {
-    tenantId,
-    reason: input.reason,
+  const { error } = await supabase.rpc("delete_landlord_tenant_under_review", {
+    p_record_id: tenantId,
+    p_record_type: "tenant",
+    p_landlord_id: landlord.id,
   });
-
-  await releaseUnitIfNoActiveTenancy({
-    landlordId: landlord.id,
-    actorProfileId: landlord.id,
-    tenantId,
-    unitId: tenant.unit_id,
-    propertyId: tenant.units?.properties?.id ?? null,
-    tenantName: tenant.full_name,
-    previousStatus: tenant.units?.status ?? null,
-    reason: "tenant_rejected",
-  });
-
-  await writeAuditLog({
-    landlordId: landlord.id,
-    tenantId,
-    unitId: tenant.unit_id,
-    propertyId: tenant.units?.properties?.id ?? null,
-    actorProfileId: landlord.id,
-    actorRole: AUDIT_ACTOR_ROLES.landlord,
-    eventType: AUDIT_EVENT_TYPES.tenantRejected,
-    entityType: AUDIT_ENTITY_TYPES.tenant,
-    entityId: tenantId,
-    description: `${tenant.full_name} was rejected from tenant onboarding.`,
-    metadata: {
-      tenant_name: tenant.full_name,
-      previous_status: tenant.onboarding_status,
-      new_status: rejectedTenant.onboarding_status,
-      rejection_reason: input.reason,
-    },
-  });
-
-  return rejectedTenant;
+  if (error) throw error;
 }
 
 export async function waitlistTenantForCurrentLandlord(

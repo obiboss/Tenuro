@@ -236,7 +236,9 @@ export default async function TenantPaymentPage({
     shouldVerify &&
     !checkout.isExpired &&
     (checkout.status === "initialized" ||
-      (checkout.status === "paid" && !checkout.receiptDownloadUrl));
+      (checkout.status === "paid" &&
+        !checkout.receiptDownloadUrl &&
+        !checkout.receiptUnavailable));
 
   const canPay =
     checkout.status !== "paid" && !checkout.isExpired && onlinePaymentAvailable;
@@ -478,6 +480,7 @@ export default async function TenantPaymentPage({
             {checkout.status === "paid" ? (
               <TenantReceiptDownloadCard
                 receiptDownloadUrl={checkout.receiptDownloadUrl}
+                receiptUnavailable={checkout.receiptUnavailable}
               />
             ) : null}
 

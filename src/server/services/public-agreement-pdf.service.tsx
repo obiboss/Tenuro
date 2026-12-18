@@ -34,7 +34,7 @@ function value(record: Record<string, unknown>, key: string): string {
 
 function clausesFromBody(body: string) {
   const clauses = new Map<number, string>();
-  const matches = [...body.matchAll(/^(\d{1,2})\. ([A-Z][A-Z /’'-]+)\n/gm)];
+  const matches = [...body.matchAll(/^(\d{1,2})\.\s+([^\r\n]+)\r?\n/gm)];
   for (let i = 0; i < matches.length; i += 1) {
     const match = matches[i];
     const start = (match.index ?? 0) + match[0].length;
@@ -95,6 +95,15 @@ function PublicAgreementPdfDocument({ agreement }: { agreement: PublicGeneratedA
       <Text style={styles.coverTitle}>TENANCY AGREEMENT</Text>
       <Text style={[styles.center, { marginTop: 20 }]}>IN RESPECT OF</Text>
       <Text style={[styles.center, styles.bold, { marginTop: 12, fontSize: 12 }]}>{propertyAddress.toUpperCase()}</Text>
+      {typeof agreement.metadata.accepted_at === "string" ? (
+        <Text style={[styles.center, { marginTop: 18, fontSize: 9 }]}>
+          Digitally accepted on {new Intl.DateTimeFormat("en-NG", {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone: "Africa/Lagos",
+          }).format(new Date(agreement.metadata.accepted_at))}
+        </Text>
+      ) : null}
       <Footer number={1} pro={pro} />
     </Page>
     <Page size="A4" style={styles.page}>
@@ -103,15 +112,40 @@ function PublicAgreementPdfDocument({ agreement }: { agreement: PublicGeneratedA
       <Text style={styles.heading}>BACKGROUND</Text>
       <Text style={styles.paragraph}>The Landlord agrees to let, and the Tenant agrees to take, the Premises on the terms of this Agreement.</Text>
       <Text style={styles.heading}>THE PARTIES AGREE as follows:</Text>
-      {show([1, 2, 3, 4])}
+      {clauses.size > 0
+        ? show([1, 2, 3, 4])
+        : value(snapshot, "agreement_body")
+            .replace(/\u20A6/g, "NGN ")
+            .split("\n")
+            .map((line, index) => (
+              <Text key={`${index}-${line}`} style={styles.paragraph}>
+                {line || " "}
+              </Text>
+            ))}
       <Footer number={2} pro={pro} />
     </Page>
-    <Page size="A4" style={styles.page}>
-      {show([5, 6, 7, 8, 9, 10, 11])}
-      <Footer number={3} pro={pro} />
-    </Page>
-    <Page size="A4" style={styles.page}>
-      {show([12, 13, 14, 15, 16])}
+    {clauses.size > 0 ? (
+      <>
+        <Page size="A4" style={styles.page}>
+          {show([5, 6, 7, 8, 9, 10, 11])}
+          <Footer number={3} pro={pro} />
+        </Page>
+        <Page size="A4" style={styles.page}>
+          {show([12, 13, 14, 15, 16])}
+          <Text style={[styles.heading, { marginTop: 17 }]}>SIGNED by the parties</Text>
+          <View style={styles.signatures} wrap={false}>
+            {[["LANDLORD", landlordName], ["TENANT", tenantName]].map(([role, name]) => <View key={role} style={styles.signatureColumn}>
+              <Text style={styles.bold}>SIGNED by the {role}</Text><Text>{name.toUpperCase()}</Text>
+              <View style={styles.signatureLine} />
+              <Text style={{ marginTop: 10, fontStyle: "italic" }}>in the presence of:</Text>
+              {["Name", "Address", "Occupation", "Signature"].map((label) => <View key={label} style={styles.witnessLine}><Text>{label}:</Text></View>)}
+            </View>)}
+          </View>
+          <Footer number={4} pro={pro} />
+        </Page>
+      </>
+    ) : (
+      <Page size="A4" style={styles.page}>
       <Text style={[styles.heading, { marginTop: 17 }]}>SIGNED by the parties</Text>
       <View style={styles.signatures} wrap={false}>
         {[["LANDLORD", landlordName], ["TENANT", tenantName]].map(([role, name]) => <View key={role} style={styles.signatureColumn}>
@@ -122,7 +156,8 @@ function PublicAgreementPdfDocument({ agreement }: { agreement: PublicGeneratedA
         </View>)}
       </View>
       <Footer number={4} pro={pro} />
-    </Page>
+      </Page>
+    )}
   </Document>;
 }
 

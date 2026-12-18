@@ -97,10 +97,18 @@ export async function generateRentReceiptForCurrentLandlord(paymentId: string) {
     );
   }
 
-  return generateRentReceiptWithClient({
+  const result = await generateRentReceiptWithClient({
     supabase: adminSupabase,
     payment,
   });
+  if (!result.receiptDownloadUrl) {
+    throw new AppError(
+      "LANDLORD_RECEIPT_CREDITS_REQUIRED",
+      "Your free receipt has been used and no active paid credits remain. Purchase the ₦5,000 monthly bundle for 10 receipt credits. The tenant has been advised to contact you.",
+      402,
+    );
+  }
+  return result;
 }
 
 export async function generateRentReceiptSystem(paymentId: string) {

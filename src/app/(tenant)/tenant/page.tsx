@@ -236,6 +236,10 @@ export default async function TenantDashboardPage() {
                               >
                                 Download Receipt
                               </a>
+                            ) : payment.receipt_status === "failed" ? (
+                              <p className="mt-2 text-sm font-semibold text-warning">
+                                Your payment was recorded, but a receipt is not available yet. Please contact your landlord to request it.
+                              </p>
                             ) : null}
                           </div>
                         </CardContent>

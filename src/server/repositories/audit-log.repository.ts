@@ -196,10 +196,12 @@ export async function listAuditLogsForLandlord(
   supabase: SupabaseClient,
   landlordId: string,
   limit = 75,
+  propertyId?: string | null,
+  tenancyIds: string[] = [],
 ): Promise<LandlordAuditLogRecord[]> {
   const safeLimit = Math.min(Math.max(limit, 1), 100);
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("audit_logs")
     .select(
       [
@@ -222,9 +224,17 @@ export async function listAuditLogsForLandlord(
       ].join(","),
     )
     .eq("landlord_id", landlordId)
-    .order("created_at", { ascending: false })
-    .limit(safeLimit)
-    .returns<AuditLogRow[]>();
+    .order("created_at", { ascending: false });
+
+  if (propertyId && tenancyIds.length > 0) {
+    query = query.or(
+      `property_id.eq.${propertyId},tenancy_id.in.(${tenancyIds.join(",")})`,
+    );
+  } else if (propertyId) {
+    query = query.eq("property_id", propertyId);
+  }
+
+  const { data, error } = await query.limit(safeLimit).returns<AuditLogRow[]>();
 
   if (error) {
     throw error;
@@ -273,4 +283,30 @@ export async function listRenewalReminderAuditLogsForLandlord(
   }
 
   return (data ?? []).map(mapRenewalReminderAuditRow);
+}
+
+export async function listPreparedReceiptPaymentIds(
+  supabase: SupabaseClient,
+  landlordId: string,
+  paymentIds: string[],
+) {
+  if (paymentIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("audit_logs")
+    .select("entity_id")
+    .eq("landlord_id", landlordId)
+    .eq("event_type", AUDIT_EVENT_TYPES.receiptWhatsappPrepared)
+    .eq("entity_type", "receipt")
+    .in("entity_id", paymentIds)
+    .not("entity_id", "is", null)
+    .returns<{ entity_id: string }[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data.map((record) => record.entity_id);
 }

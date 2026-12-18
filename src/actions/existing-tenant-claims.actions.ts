@@ -1,15 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { ExistingTenantClaimActionState } from "@/actions/existing-tenant-claims.state";
 import { errorResult } from "@/server/errors/result";
 import {
   approveExistingTenantClaimForCurrentLandlord,
   createExistingTenantClaimForCurrentLandlord,
   createManualExistingTenantForCurrentLandlord,
-  rejectExistingTenantClaimForCurrentLandlord,
+  deleteExistingTenantClaimForCurrentLandlord,
   submitExistingTenantClaimByToken,
   updateExistingTenantClaimArrearsForCurrentLandlord,
+  updateExistingTenantClaimContactForCurrentLandlord,
 } from "@/server/services/existing-tenant-claims.service";
 import {
   approveExistingTenantClaimSchema,
@@ -18,6 +20,7 @@ import {
   rejectExistingTenantClaimSchema,
   submitExistingTenantClaimSchema,
   updateExistingTenantClaimArrearsSchema,
+  updateExistingTenantClaimContactSchema,
 } from "@/server/validators/existing-tenant-claim.schema";
 
 function parseRentCyclesJson(formData: FormData) {
@@ -181,6 +184,38 @@ export async function updateExistingTenantClaimArrearsAction(
   }
 }
 
+export async function updateExistingTenantClaimContactAction(
+  _previousState: ExistingTenantClaimActionState,
+  formData: FormData,
+): Promise<ExistingTenantClaimActionState> {
+  try {
+    const parsed = updateExistingTenantClaimContactSchema.parse({
+      claimId: formData.get("claimId"),
+      fullName: formData.get("fullName"),
+      phoneNumber: formData.get("phoneNumber"),
+    });
+
+    await updateExistingTenantClaimContactForCurrentLandlord(parsed);
+
+    revalidatePath("/existing-tenant-claims");
+    revalidatePath(`/existing-tenant-claims/${parsed.claimId}`);
+    revalidatePath("/overview");
+
+    return {
+      ok: true,
+      message: "Tenant contact details saved.",
+    };
+  } catch (error) {
+    const result = errorResult(error);
+
+    return {
+      ok: false,
+      message: result.message,
+      fieldErrors: "fieldErrors" in result ? result.fieldErrors : undefined,
+    };
+  }
+}
+
 export async function approveExistingTenantClaimAction(
   _previousState: ExistingTenantClaimActionState,
   formData: FormData,
@@ -199,6 +234,7 @@ export async function approveExistingTenantClaimAction(
     revalidatePath(`/existing-tenant-claims/${parsed.claimId}`);
     revalidatePath(`/tenants/${result.tenantId}`);
     revalidatePath("/tenants");
+    revalidatePath("/tenants/existing/new");
     revalidatePath("/tenancies");
     revalidatePath("/renewals");
     revalidatePath("/notifications");
@@ -222,32 +258,45 @@ export async function approveExistingTenantClaimAction(
   }
 }
 
-export async function rejectExistingTenantClaimAction(
+export async function deleteExistingTenantClaimAction(
   _previousState: ExistingTenantClaimActionState,
   formData: FormData,
 ): Promise<ExistingTenantClaimActionState> {
   try {
     const parsed = rejectExistingTenantClaimSchema.parse({
       claimId: formData.get("claimId"),
-      reason: formData.get("reason"),
+      reason: "Deleted by landlord",
     });
-
-    await rejectExistingTenantClaimForCurrentLandlord(parsed);
-
+    await deleteExistingTenantClaimForCurrentLandlord(parsed.claimId);
+    revalidatePath("/tenants");
+    revalidatePath("/overview");
+    revalidatePath("/properties");
     revalidatePath("/existing-tenant-claims");
-    revalidatePath(`/existing-tenant-claims/${parsed.claimId}`);
-
-    return {
-      ok: true,
-      message: "Existing tenant claim rejected.",
-    };
+    revalidatePath("/tenants/new");
+    revalidatePath("/tenants/existing/new");
   } catch (error) {
     const result = errorResult(error);
+    return { ok: false, message: result.message };
+  }
+  redirect("/tenants");
+}
 
+export async function rejectExistingTenantClaimAction(
+  _previousState: ExistingTenantClaimActionState,
+  formData: FormData,
+): Promise<ExistingTenantClaimActionState> {
+  try {
+    rejectExistingTenantClaimSchema.parse({
+      claimId: formData.get("claimId"),
+      reason: formData.get("reason"),
+    });
+  } catch (error) {
+    const result = errorResult(error);
     return {
       ok: false,
       message: result.message,
       fieldErrors: "fieldErrors" in result ? result.fieldErrors : undefined,
     };
   }
+  return deleteExistingTenantClaimAction(_previousState, formData);
 }

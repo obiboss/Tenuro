@@ -593,6 +593,7 @@ export async function generatePublicTenancyAgreementPreview(
     try {
       await releasePublicDocumentCredit({
         supplyingEntitlementId: entitlement.supplyingEntitlementId,
+        supplyingPackageId: entitlement.supplyingPackageId,
         product: "tenancy_agreement",
         creditType: entitlement.creditType!,
       });
