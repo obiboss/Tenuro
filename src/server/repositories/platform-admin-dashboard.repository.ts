@@ -96,9 +96,7 @@ export async function countActiveUnverifiedPayoutAccounts(
   return (landlordCount.count ?? 0) + (agentCount.count ?? 0);
 }
 
-export async function countVerifiedPayoutAccounts(
-  supabase: SupabaseClient,
-) {
+export async function countVerifiedPayoutAccounts(supabase: SupabaseClient) {
   const [landlordCount, agentCount] = await Promise.all([
     supabase
       .from("landlord_paystack_accounts")
@@ -188,13 +186,19 @@ export async function countPendingPayoutAccountsCreatedBetween(
 export async function listRecentProfileSignups(
   supabase: SupabaseClient,
   limit: number,
+  bounds?: { startInclusive: string; endExclusive: string },
 ) {
-  const { data, error } = await supabase
+  let query = supabase
     .from("profiles")
     .select("id, full_name, role, email, phone_number, created_at")
     .order("created_at", { ascending: false })
-    .limit(limit)
-    .returns<PlatformAdminProfileSignupRow[]>();
+    .limit(limit);
+  if (bounds)
+    query = query
+      .gte("created_at", bounds.startInclusive)
+      .lt("created_at", bounds.endExclusive);
+  const { data, error } =
+    await query.returns<PlatformAdminProfileSignupRow[]>();
 
   if (error) {
     throw error;
@@ -206,14 +210,21 @@ export async function listRecentProfileSignups(
 export async function listRecentPayoutAuditEvents(
   supabase: SupabaseClient,
   limit: number,
+  bounds?: { startInclusive: string; endExclusive: string },
 ) {
-  const { data, error } = await supabase
+  let query = supabase
     .from("audit_logs")
-    .select("id, event_type, description, actor_profile_id, metadata, created_at")
+    .select(
+      "id, event_type, description, actor_profile_id, metadata, created_at",
+    )
     .in("event_type", [...PAYOUT_AUDIT_EVENT_TYPES])
     .order("created_at", { ascending: false })
-    .limit(limit)
-    .returns<PlatformAdminPayoutAuditRow[]>();
+    .limit(limit);
+  if (bounds)
+    query = query
+      .gte("created_at", bounds.startInclusive)
+      .lt("created_at", bounds.endExclusive);
+  const { data, error } = await query.returns<PlatformAdminPayoutAuditRow[]>();
 
   if (error) {
     throw error;
@@ -305,7 +316,9 @@ function getSafeUsageLimit(limit: number) {
 }
 
 function getUniqueIds(values: Array<string | null>) {
-  return [...new Set(values.filter((value): value is string => Boolean(value)))];
+  return [
+    ...new Set(values.filter((value): value is string => Boolean(value))),
+  ];
 }
 
 export async function listReceiptUsageEventsBetween(

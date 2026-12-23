@@ -21,6 +21,9 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-NG", {
     day: "numeric",
     month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
     timeZone: "Africa/Lagos",
   }).format(new Date(value));
 }
@@ -68,7 +71,7 @@ export function AdminFreeToolsUsersTable({
               <tr className="text-xs font-bold uppercase tracking-wide text-text-muted">
                 <th className="pb-3 pr-4">Landlord</th>
                 <th className="px-4 pb-3 text-right">Documents</th>
-                <th className="px-4 pb-3 text-right">Free used</th>
+                <th className="px-4 pb-3 text-right">Free used (lifetime)</th>
                 {showPaidRemaining ? (
                   <th className="px-4 pb-3 text-right">Paid remaining</th>
                 ) : null}
@@ -88,8 +91,7 @@ export function AdminFreeToolsUsersTable({
                     {user.documentsGenerated.toLocaleString("en-NG")}
                   </td>
                   <td className="px-4 py-4 text-right font-semibold tabular-nums text-text-muted">
-                    {user.freeUsed.toLocaleString("en-NG")} of{" "}
-                    {user.freeAllowance.toLocaleString("en-NG")}
+                    {user.freeUsed.toLocaleString("en-NG")}
                   </td>
                   {showPaidRemaining ? (
                     <td className="px-4 py-4 text-right font-semibold tabular-nums text-text-muted">

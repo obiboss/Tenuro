@@ -89,7 +89,13 @@ function getPeriodBounds(period: PlatformAdminDashboardPeriod): PeriodBounds {
   const currentStartDate = new Date(now);
 
   if (period === "day") {
-    currentStartDate.setHours(0, 0, 0, 0);
+    const lagosDay = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Lagos",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(now);
+    currentStartDate.setTime(Date.parse(`${lagosDay}T00:00:00+01:00`));
     const previousEndDate = new Date(currentStartDate);
     const previousStartDate = new Date(currentStartDate);
     previousStartDate.setDate(previousStartDate.getDate() - 1);
@@ -220,7 +226,6 @@ function mapPayoutAuditActivity(params: {
   };
 }
 
-
 const FREE_TOOL_ACTION_LABELS: Record<string, string> = {
   receipt_generated: "Generated a free receipt",
   receipt_downloaded: "Downloaded a free receipt",
@@ -236,7 +241,10 @@ const FREE_TOOL_ACTION_LABELS: Record<string, string> = {
   signup_completed: "Created a BOPA account",
 };
 
-function getFreeToolActionLabel(eventType: string, tool: "receipt" | "agreement") {
+function getFreeToolActionLabel(
+  eventType: string,
+  tool: "receipt" | "agreement",
+) {
   return (
     FREE_TOOL_ACTION_LABELS[eventType] ??
     (tool === "receipt"
@@ -276,23 +284,19 @@ function mapFreeToolUsage(params: {
     created_at: string;
   };
   documentId: string | null;
-  document:
-    | {
-        owner_profile_id: string | null;
-        landlord_full_name: string;
-        landlord_phone_number: string;
-        landlord_email: string | null;
-      }
-    | null;
+  document: {
+    owner_profile_id: string | null;
+    landlord_full_name: string;
+    landlord_phone_number: string;
+    landlord_email: string | null;
+  } | null;
   storedReference: string | null;
-  lead:
-    | {
-        owner_profile_id: string | null;
-        landlord_full_name: string;
-        landlord_phone_number: string;
-        landlord_email: string | null;
-      }
-    | null;
+  lead: {
+    owner_profile_id: string | null;
+    landlord_full_name: string;
+    landlord_phone_number: string;
+    landlord_email: string | null;
+  } | null;
 }): PlatformAdminFreeToolUsageItem {
   const personName =
     params.lead?.landlord_full_name?.trim() ||
@@ -405,8 +409,14 @@ export async function getPlatformAdminDashboard(params: {
       startInclusive: bounds.previousStart,
       endExclusive: bounds.previousEnd,
     }),
-    listRecentProfileSignups(supabase, 10),
-    listRecentPayoutAuditEvents(supabase, 10),
+    listRecentProfileSignups(supabase, 10, {
+      startInclusive: bounds.currentStart,
+      endExclusive: bounds.currentEnd,
+    }),
+    listRecentPayoutAuditEvents(supabase, 10, {
+      startInclusive: bounds.currentStart,
+      endExclusive: bounds.currentEnd,
+    }),
     listReceiptUsageEventsBetween(supabase, {
       startInclusive: bounds.currentStart,
       endExclusive: bounds.currentEnd,
@@ -419,7 +429,10 @@ export async function getPlatformAdminDashboard(params: {
     }),
   ]);
 
-  const totalUsersTrend = calculateTrend(totalActiveUsers, previousTotalActiveUsers);
+  const totalUsersTrend = calculateTrend(
+    totalActiveUsers,
+    previousTotalActiveUsers,
+  );
   const signupTrend = calculateTrend(newSignupsCurrent, newSignupsPrevious);
   const verifiedTrend = calculateTrend(
     verifiedPayoutCurrent,
@@ -454,9 +467,7 @@ export async function getPlatformAdminDashboard(params: {
       ),
     ]);
 
-  const leadById = new Map(
-    publicToolLeads.map((lead) => [lead.id, lead]),
-  );
+  const leadById = new Map(publicToolLeads.map((lead) => [lead.id, lead]));
   const receiptById = new Map(
     generatedReceipts.map((receipt) => [receipt.id, receipt]),
   );
@@ -467,7 +478,7 @@ export async function getPlatformAdminDashboard(params: {
   const freeToolUsage = [
     ...receiptUsageEvents.map((event) => {
       const receipt = event.receipt_id
-        ? receiptById.get(event.receipt_id) ?? null
+        ? (receiptById.get(event.receipt_id) ?? null)
         : null;
 
       return mapFreeToolUsage({
@@ -476,14 +487,12 @@ export async function getPlatformAdminDashboard(params: {
         documentId: event.receipt_id,
         document: receipt,
         storedReference: receipt?.receipt_number ?? null,
-        lead: event.lead_id
-          ? leadById.get(event.lead_id) ?? null
-          : null,
+        lead: event.lead_id ? (leadById.get(event.lead_id) ?? null) : null,
       });
     }),
     ...agreementUsageEvents.map((event) => {
       const agreement = event.agreement_id
-        ? agreementById.get(event.agreement_id) ?? null
+        ? (agreementById.get(event.agreement_id) ?? null)
         : null;
 
       return mapFreeToolUsage({
@@ -492,9 +501,7 @@ export async function getPlatformAdminDashboard(params: {
         documentId: event.agreement_id,
         document: agreement,
         storedReference: agreement?.agreement_title ?? null,
-        lead: event.lead_id
-          ? leadById.get(event.lead_id) ?? null
-          : null,
+        lead: event.lead_id ? (leadById.get(event.lead_id) ?? null) : null,
       });
     }),
   ]

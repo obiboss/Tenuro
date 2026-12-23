@@ -1,3 +1,4 @@
+import { AdminFreeToolsControls } from "@/components/platform-admin/admin-free-tools-controls";
 import { AdminFreeToolsUsersTable } from "@/components/platform-admin/admin-free-tools-users-table";
 import { AdminIdentityLinkingControl } from "@/components/platform-admin/admin-identity-linking-control";
 import type { PlatformAdminFreeToolsReport } from "@/server/services/platform-admin-free-tools.service";
@@ -5,6 +6,7 @@ import type { PlatformAdminFreeToolsReport } from "@/server/services/platform-ad
 type AdminFreeToolsOverviewProps = {
   report: PlatformAdminFreeToolsReport;
   identityLinkingEnabled: boolean;
+  filters?: { start?: string; end?: string; view?: string };
 };
 
 const MINIMUM_CONVERSION_SAMPLE_SIZE = 10;
@@ -113,12 +115,16 @@ function ConversionTile({
 export function AdminFreeToolsOverview({
   report,
   identityLinkingEnabled,
+  filters = {},
 }: AdminFreeToolsOverviewProps) {
   const { kpis, conversion, reconciliation } = report;
   const query = new URLSearchParams({
     period: String(report.periodDays),
     product: report.product,
   });
+
+  for (const [key, value] of Object.entries(filters))
+    if (value) query.set(key, value);
 
   return (
     <div className="space-y-6">
@@ -130,7 +136,13 @@ export function AdminFreeToolsOverview({
           value={formatNumber(kpis.uniqueUsers.current)}
           current={kpis.uniqueUsers.current}
           previous={kpis.uniqueUsers.previous}
-          days={report.periodDays}
+          days={Math.max(
+            1,
+            Math.ceil(
+              (Date.parse(report.periodEnd) - Date.parse(report.periodStart)) /
+                86400000,
+            ),
+          )}
           detail={`${formatNumber(kpis.uniqueUsers.returning)} returning`}
         />
         <KpiCard
@@ -138,7 +150,13 @@ export function AdminFreeToolsOverview({
           value={formatNumber(kpis.documentsGenerated.current)}
           current={kpis.documentsGenerated.current}
           previous={kpis.documentsGenerated.previous}
-          days={report.periodDays}
+          days={Math.max(
+            1,
+            Math.ceil(
+              (Date.parse(report.periodEnd) - Date.parse(report.periodStart)) /
+                86400000,
+            ),
+          )}
           detail={`${formatNumber(kpis.documentsGenerated.receipts)} receipts · ${formatNumber(kpis.documentsGenerated.agreements)} agreements`}
         />
         <KpiCard
@@ -146,14 +164,26 @@ export function AdminFreeToolsOverview({
           value={formatNumber(kpis.paidUsers.current)}
           current={kpis.paidUsers.current}
           previous={kpis.paidUsers.previous}
-          days={report.periodDays}
+          days={Math.max(
+            1,
+            Math.ceil(
+              (Date.parse(report.periodEnd) - Date.parse(report.periodStart)) /
+                86400000,
+            ),
+          )}
         />
         <KpiCard
           label="Revenue"
           value={formatNairaFromKobo(kpis.revenue.currentKobo)}
           current={kpis.revenue.currentKobo}
           previous={kpis.revenue.previousKobo}
-          days={report.periodDays}
+          days={Math.max(
+            1,
+            Math.ceil(
+              (Date.parse(report.periodEnd) - Date.parse(report.periodStart)) /
+                86400000,
+            ),
+          )}
           formatDifference={formatNairaFromKobo}
         />
       </section>
@@ -276,7 +306,24 @@ export function AdminFreeToolsOverview({
         ) : null}
       </section>
 
+      <p className="text-sm text-text-muted">
+        Current allowance: 1 free document per tool, subject to the existing
+        identity eligibility rules. Historical usage can exceed 1. Exhausted
+        users were active in the selected period; exhaustion may have happened
+        earlier.
+      </p>
+      <AdminFreeToolsControls
+        periodDays={report.periodDays}
+        product={report.product}
+      />
       <AdminFreeToolsUsersTable
+        subtitle={
+          filters.view === "recent"
+            ? "Most recently active in the selected dates"
+            : filters.view === "exhausted"
+              ? "Active in the selected dates with free credits exhausted"
+              : "Ranked by documents generated in the selected dates"
+        }
         users={report.topUsers}
         product={report.product}
         total={report.topUsersTotal}

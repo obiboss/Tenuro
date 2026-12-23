@@ -88,7 +88,7 @@ export default function AgreementGeneratorPage() {
             </div>
           </div>
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold text-text-strong">
-            <span>✓ First 3 agreements free</span>
+            <span>✓ First agreement free</span>
             <span>✓ No sign-up</span>
             <span>✓ Review details before creating</span>
           </div>

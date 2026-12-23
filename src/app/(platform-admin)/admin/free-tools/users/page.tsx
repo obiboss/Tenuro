@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AdminFreeToolsControls } from "@/components/platform-admin/admin-free-tools-controls";
 import { AdminFreeToolsUsersTable } from "@/components/platform-admin/admin-free-tools-users-table";
+import { parseAdminFreeToolsFilters } from "@/lib/admin-free-tools-filters";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   getPlatformAdminFreeToolsReport,
@@ -15,6 +16,9 @@ type PlatformAdminFreeToolsUsersPageProps = {
   searchParams: Promise<{
     period?: string;
     product?: string;
+    start?: string;
+    end?: string;
+    view?: string;
     page?: string;
     search?: string;
   }>;
@@ -30,11 +34,13 @@ export default async function PlatformAdminFreeToolsUsersPage({
 }: PlatformAdminFreeToolsUsersPageProps) {
   await requirePlatformAdminPage();
   const params = await searchParams;
+  const filters = parseAdminFreeToolsFilters(params);
   const periodDays = parsePlatformAdminFreeToolsPeriod(params.period);
   const product = parsePlatformAdminFreeToolsProduct(params.product);
   const page = positiveInteger(params.page);
   const search = params.search?.trim().slice(0, 100) || undefined;
   const report = await getPlatformAdminFreeToolsReport({
+    ...filters,
     periodDays,
     product,
     page,
@@ -50,6 +56,8 @@ export default async function PlatformAdminFreeToolsUsersPage({
       page: String(nextPage),
     });
     if (search) query.set("search", search);
+    for (const [key, value] of Object.entries(filters))
+      if (value) query.set(key, value);
     return `/admin/free-tools/users?${query.toString()}`;
   }
 
@@ -58,12 +66,26 @@ export default async function PlatformAdminFreeToolsUsersPage({
     product,
   });
 
+  for (const [key, value] of Object.entries(filters))
+    if (value) overviewQuery.set(key, value);
+
   return (
     <div className="mx-auto max-w-6xl">
+      {(params.start || params.end) && !filters.start ? (
+        <p
+          role="alert"
+          className="mb-4 rounded-button bg-warning-soft p-3 text-sm text-warning"
+        >
+          Choose valid start and end dates, up to 366 days apart. The rolling
+          period is shown until a valid range is selected.
+        </p>
+      ) : null}
       <PageHeader
         title="Free tools users"
         description="Review landlords who completed documents in the selected period."
-        action={<AdminFreeToolsControls periodDays={periodDays} product={product} />}
+        action={
+          <AdminFreeToolsControls periodDays={periodDays} product={product} />
+        }
       />
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -74,9 +96,18 @@ export default async function PlatformAdminFreeToolsUsersPage({
           Back to overview
         </Link>
 
-        <form action="/admin/free-tools/users" method="get" className="flex gap-2">
+        <form
+          action="/admin/free-tools/users"
+          method="get"
+          className="flex gap-2"
+        >
           <input type="hidden" name="period" value={periodDays} />
           <input type="hidden" name="product" value={product} />
+          {Object.entries(filters).map(([key, value]) =>
+            value ? (
+              <input key={key} type="hidden" name={key} value={value} />
+            ) : null,
+          )}
           <input
             type="search"
             name="search"
@@ -101,7 +132,10 @@ export default async function PlatformAdminFreeToolsUsersPage({
         subtitle={`${report.topUsersTotal.toLocaleString("en-NG")} users found`}
       />
 
-      <nav className="mt-4 flex items-center justify-between" aria-label="Users pagination">
+      <nav
+        className="mt-4 flex items-center justify-between"
+        aria-label="Users pagination"
+      >
         {page > 1 ? (
           <Link
             href={pageHref(page - 1)}

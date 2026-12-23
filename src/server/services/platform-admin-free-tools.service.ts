@@ -9,7 +9,7 @@ export type PlatformAdminFreeToolsProduct =
   | "tenancy_agreement"
   | "both";
 
-export type PlatformAdminFreeToolsPeriod = 7 | 30 | 60 | 90;
+export type PlatformAdminFreeToolsPeriod = 1 | 7 | 30 | 60 | 90;
 
 export type PlatformAdminFreeToolsUser = {
   identityFingerprint: string;
@@ -84,7 +84,9 @@ export function parsePlatformAdminFreeToolsPeriod(
   value: string | undefined,
 ): PlatformAdminFreeToolsPeriod {
   const parsed = Number(value);
-  return parsed === 7 || parsed === 60 || parsed === 90 ? parsed : 30;
+  return parsed === 1 || parsed === 7 || parsed === 60 || parsed === 90
+    ? parsed
+    : 30;
 }
 
 export function parsePlatformAdminFreeToolsProduct(
@@ -216,10 +218,16 @@ export async function getPlatformAdminFreeToolsReport(params: {
   page?: number;
   pageSize?: number;
   search?: string;
+  start?: string;
+  end?: string;
+  view?: string;
 }) {
   const supabase = createSupabaseAdminClient();
   const [reportResult, reconciliationResult] = await Promise.all([
-    supabase.rpc("get_platform_admin_free_tools", {
+    supabase.rpc("get_platform_admin_free_tools_filtered", {
+      p_start_date: params.start || null,
+      p_end_date: params.end || null,
+      p_user_view: params.view || "top",
       p_period_days: params.periodDays,
       p_product: params.product,
       p_page: Math.max(params.page ?? 1, 1),
