@@ -1,0 +1,268 @@
+.next/dev/types/validator.ts(5,50): error TS2305: Module '"./routes.js"' has no exported member 'AppRouteHandlerRoutes'.
+.next/dev/types/validator.ts(40,59): error TS2536: Type 'Route' cannot be used to index type 'ParamMap'.
+.next/dev/types/validator.ts(41,60): error TS2536: Type 'Route' cannot be used to index type 'ParamMap'.
+.next/dev/types/validator.ts(42,59): error TS2536: Type 'Route' cannot be used to index type 'ParamMap'.
+.next/dev/types/validator.ts(43,61): error TS2536: Type 'Route' cannot be used to index type 'ParamMap'.
+.next/dev/types/validator.ts(44,62): error TS2536: Type 'Route' cannot be used to index type 'ParamMap'.
+.next/dev/types/validator.ts(45,60): error TS2536: Type 'Route' cannot be used to index type 'ParamMap'.
+.next/dev/types/validator.ts(46,63): error TS2536: Type 'Route' cannot be used to index type 'ParamMap'.
+.next/dev/types/validator.ts(52,52): error TS2344: Type '"/agent/commissions"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(61,52): error TS2344: Type '"/agent/listings"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(70,52): error TS2344: Type '"/agent/onboarding"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(79,52): error TS2344: Type '"/agent/overview"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(88,52): error TS2344: Type '"/agent"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(97,52): error TS2344: Type '"/agent/login"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(106,52): error TS2344: Type '"/agent/register"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(115,52): error TS2344: Type '"/forgot-password"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(124,52): error TS2344: Type '"/forgot-password/verify"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(133,52): error TS2344: Type '"/login"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(142,52): error TS2344: Type '"/manager/forgot-password"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(151,52): error TS2344: Type '"/manager/login"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(160,52): error TS2344: Type '"/manager/register"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(169,52): error TS2344: Type '"/manager/update-password"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(178,52): error TS2344: Type '"/register"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(187,52): error TS2344: Type '"/reset-password"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(196,52): error TS2344: Type '"/caretaker/overview"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(205,52): error TS2344: Type '"/caretaker/report-payment/[tenancyId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(214,52): error TS2344: Type '"/caretaker/request-proof/[tenancyId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(223,52): error TS2344: Type '"/activity"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(232,52): error TS2344: Type '"/agreements"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(241,52): error TS2344: Type '"/caretakers"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(250,52): error TS2344: Type '"/existing-tenant-claims/[claimId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(259,52): error TS2344: Type '"/existing-tenant-claims"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(268,52): error TS2344: Type '"/notifications"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(277,52): error TS2344: Type '"/overview"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(286,52): error TS2344: Type '"/payments/claims/[claimId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(295,52): error TS2344: Type '"/payments/claims"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(304,52): error TS2344: Type '"/payments"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(313,52): error TS2344: Type '"/payments/verify"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(322,52): error TS2344: Type '"/properties/[propertyId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(331,52): error TS2344: Type '"/properties/new"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(340,52): error TS2344: Type '"/properties"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(349,52): error TS2344: Type '"/public-agreements"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(358,52): error TS2344: Type '"/public-receipts"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(367,52): error TS2344: Type '"/renewals"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(376,52): error TS2344: Type '"/reports"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(385,52): error TS2344: Type '"/settings"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(394,52): error TS2344: Type '"/tenants/[tenantId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(403,52): error TS2344: Type '"/tenants/existing/new"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(412,52): error TS2344: Type '"/tenants/new"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(421,52): error TS2344: Type '"/tenants"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(430,52): error TS2344: Type '"/admin/activity"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(439,52): error TS2344: Type '"/admin/demo-requests"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(448,52): error TS2344: Type '"/admin/free-tools"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(457,52): error TS2344: Type '"/admin/free-tools/users"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(466,52): error TS2344: Type '"/admin"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(475,52): error TS2344: Type '"/admin/payment-settings"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(484,52): error TS2344: Type '"/admin/payments/[reference]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(493,52): error TS2344: Type '"/admin/payments"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(502,52): error TS2344: Type '"/admin/payout-verifications"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(511,52): error TS2344: Type '"/tenant"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(520,52): error TS2344: Type '"/a/property-verification/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(529,52): error TS2344: Type '"/agent-listings/[agentId]/[listingId]/apply"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(538,52): error TS2344: Type '"/agent-listings/[agentId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(547,52): error TS2344: Type '"/agent-listings/application-fee/callback"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(556,52): error TS2344: Type '"/agreement-generator/[location]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(565,52): error TS2344: Type '"/agreement-generator/claim/[agreementId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(574,52): error TS2344: Type '"/agreement-generator"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(583,52): error TS2344: Type '"/agreement-generator/templates/[template]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(592,52): error TS2344: Type '"/app-fees/verify"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(601,52): error TS2344: Type '"/applications"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(610,52): error TS2344: Type '"/blog/[slug]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(619,52): error TS2344: Type '"/blog"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(628,52): error TS2344: Type '"/caretaker/invite/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(637,52): error TS2344: Type '"/claim/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(646,52): error TS2344: Type '"/contact"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(655,52): error TS2344: Type '"/dev/buyer/payment/callback"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(664,52): error TS2344: Type '"/dev/buyer/purchase/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(673,52): error TS2344: Type '"/dev/buyer/sale/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(682,52): error TS2344: Type '"/dev/pay/[reference]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(691,52): error TS2344: Type '"/developer/login"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(700,52): error TS2344: Type '"/developer/register"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(709,52): error TS2344: Type '"/developer/buyers/new"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(718,52): error TS2344: Type '"/developer/buyers"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(727,52): error TS2344: Type '"/developer/estates/[estateId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(736,52): error TS2344: Type '"/developer/estates/new"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(745,52): error TS2344: Type '"/developer/estates"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(754,52): error TS2344: Type '"/developer"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(763,52): error TS2344: Type '"/developer/sales/[saleId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(772,52): error TS2344: Type '"/developer/sales/[saleId]/payment-plan"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(781,52): error TS2344: Type '"/developer/sales/[saleId]/payment-request"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(790,52): error TS2344: Type '"/developer/sales/new"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(799,52): error TS2344: Type '"/developer/sales"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(808,52): error TS2344: Type '"/developer/staff"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(817,52): error TS2344: Type '"/developer/subscription"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(826,52): error TS2344: Type '"/developer/settings"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(835,52): error TS2344: Type '"/developer/staff/invite/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(844,52): error TS2344: Type '"/developers"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(853,52): error TS2344: Type '"/existing-tenant-claims/link/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(862,52): error TS2344: Type '"/m/agreement/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(871,52): error TS2344: Type '"/m/guarantor/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(880,52): error TS2344: Type '"/m/tenant-onboarding/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(889,52): error TS2344: Type '"/manager/attention"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(898,52): error TS2344: Type '"/manager/import"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(907,52): error TS2344: Type '"/manager/landlords/new"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(916,52): error TS2344: Type '"/manager/landlords"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(925,52): error TS2344: Type '"/manager/maintenance"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(934,52): error TS2344: Type '"/manager/manager-invite/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(943,52): error TS2344: Type '"/manager/onboarding"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(952,52): error TS2344: Type '"/manager/overview"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(961,52): error TS2344: Type '"/manager"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(970,52): error TS2344: Type '"/manager/payments/new"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(979,52): error TS2344: Type '"/manager/payments"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(988,52): error TS2344: Type '"/manager/payouts"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(997,52): error TS2344: Type '"/manager/properties/[propertyId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1006,52): error TS2344: Type '"/manager/properties/[propertyId]/settings"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1015,52): error TS2344: Type '"/manager/properties/new"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1024,52): error TS2344: Type '"/manager/properties"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1033,52): error TS2344: Type '"/manager/remittances"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1042,52): error TS2344: Type '"/manager/reports"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1051,52): error TS2344: Type '"/manager/settings"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1060,52): error TS2344: Type '"/manager/staff"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1069,52): error TS2344: Type '"/manager/subscription"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1078,52): error TS2344: Type '"/manager/tenants/[tenantId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1087,52): error TS2344: Type '"/manager/tenants/new"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1096,52): error TS2344: Type '"/manager/tenants"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1105,52): error TS2344: Type '"/manager/tenants/review/[requestId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1114,52): error TS2344: Type '"/managers"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1123,52): error TS2344: Type '"/onboarding/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1132,52): error TS2344: Type '"/"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1141,52): error TS2344: Type '"/pay/manager/callback"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1150,52): error TS2344: Type '"/payment-proof/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1159,52): error TS2344: Type '"/privacy"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1168,52): error TS2344: Type '"/receipt-generator/[location]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1177,52): error TS2344: Type '"/receipt-generator/claim/[receiptId]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1186,52): error TS2344: Type '"/receipt-generator"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1195,52): error TS2344: Type '"/refund-policy"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1204,52): error TS2344: Type '"/register/landlord/claim/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1213,52): error TS2344: Type '"/subscription/callback"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1222,52): error TS2344: Type '"/t/activate/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1231,52): error TS2344: Type '"/t/agreement/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1240,52): error TS2344: Type '"/t/onboarding/[token]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1249,52): error TS2344: Type '"/t/pay/[reference]"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1258,52): error TS2344: Type '"/terms"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1269,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/agreement-generator/download/[agreementId]/route")' does not satisfy the constraint 'RouteHandlerConfig<"/agreement-generator/download/[agreementId]">'.
+  Types of property 'GET' are incompatible.
+    Type '(request: Request, { params }: PublicAgreementDownloadRouteProps) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'PublicAgreementDownloadRouteProps'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ agreementId: string; }>'.
+              Type 'unknown' is not assignable to type '{ agreementId: string; }'.
+.next/dev/types/validator.ts(1404,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/api/public-tools/[tool]/[documentId]/activity/route")' does not satisfy the constraint 'RouteHandlerConfig<"/api/public-tools/[tool]/[documentId]/activity">'.
+  Types of property 'POST' are incompatible.
+    Type '(request: Request, { params }: { params: Promise<{ tool: string; documentId: string; }>; }) => Promise<NextResponse<{ message: string; }> | NextResponse<{ ok: boolean; }>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type '{ params: Promise<{ tool: string; documentId: string; }>; }'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ tool: string; documentId: string; }>'.
+              Type 'unknown' is not assignable to type '{ tool: string; documentId: string; }'.
+.next/dev/types/validator.ts(1467,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/m/agreement/[token]/download/route")' does not satisfy the constraint 'RouteHandlerConfig<"/m/agreement/[token]/download">'.
+  Types of property 'GET' are incompatible.
+    Type '(_request: Request, { params }: ManagerAgreementDownloadRouteProps) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'ManagerAgreementDownloadRouteProps'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ token: string; }>'.
+              Type 'unknown' is not assignable to type '{ token: string; }'.
+.next/dev/types/validator.ts(1476,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/m/report/[token]/route")' does not satisfy the constraint 'RouteHandlerConfig<"/m/report/[token]">'.
+  Types of property 'GET' are incompatible.
+    Type '(_request: Request, context: RouteContext) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters 'context' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'RouteContext'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ token: string; }>'.
+              Type 'unknown' is not assignable to type '{ token: string; }'.
+.next/dev/types/validator.ts(1485,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/manager/agreements/[agreementId]/download/route")' does not satisfy the constraint 'RouteHandlerConfig<"/manager/agreements/[agreementId]/download">'.
+  Types of property 'GET' are incompatible.
+    Type '(_request: Request, { params }: ManagerAgreementDownloadRouteProps) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'ManagerAgreementDownloadRouteProps'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ agreementId: string; }>'.
+              Type 'unknown' is not assignable to type '{ agreementId: string; }'.
+.next/dev/types/validator.ts(1503,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/manager/receipts/[paymentId]/download/route")' does not satisfy the constraint 'RouteHandlerConfig<"/manager/receipts/[paymentId]/download">'.
+  Types of property 'GET' are incompatible.
+    Type '(_request: Request, { params }: ManagerReceiptDownloadRouteProps) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'ManagerReceiptDownloadRouteProps'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ paymentId: string; }>'.
+              Type 'unknown' is not assignable to type '{ paymentId: string; }'.
+.next/dev/types/validator.ts(1512,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/manager/receipts/[paymentId]/share/route")' does not satisfy the constraint 'RouteHandlerConfig<"/manager/receipts/[paymentId]/share">'.
+  Types of property 'GET' are incompatible.
+    Type '(_request: Request, { params }: ManagerReceiptShareRouteProps) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'ManagerReceiptShareRouteProps'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ paymentId: string; }>'.
+              Type 'unknown' is not assignable to type '{ paymentId: string; }'.
+.next/dev/types/validator.ts(1539,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/manager/reports/documents/[documentId]/download/route")' does not satisfy the constraint 'RouteHandlerConfig<"/manager/reports/documents/[documentId]/download">'.
+  Types of property 'GET' are incompatible.
+    Type '(_request: Request, context: RouteContext) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters 'context' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'RouteContext'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ documentId: string; }>'.
+              Type 'unknown' is not assignable to type '{ documentId: string; }'.
+.next/dev/types/validator.ts(1548,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/manager/reports/documents/[documentId]/share/route")' does not satisfy the constraint 'RouteHandlerConfig<"/manager/reports/documents/[documentId]/share">'.
+  Types of property 'GET' are incompatible.
+    Type '(_request: Request, context: RouteContext) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters 'context' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'RouteContext'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ documentId: string; }>'.
+              Type 'unknown' is not assignable to type '{ documentId: string; }'.
+.next/dev/types/validator.ts(1611,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/manager/tenants/[tenantId]/download/route")' does not satisfy the constraint 'RouteHandlerConfig<"/manager/tenants/[tenantId]/download">'.
+  Types of property 'GET' are incompatible.
+    Type '(_request: Request, { params }: Props) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'Props'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ tenantId: string; }>'.
+              Type 'unknown' is not assignable to type '{ tenantId: string; }'.
+.next/dev/types/validator.ts(1620,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/pay/manager/agreement/[reference]/download/route")' does not satisfy the constraint 'RouteHandlerConfig<"/pay/manager/agreement/[reference]/download">'.
+  Types of property 'GET' are incompatible.
+    Type '(_request: Request, { params }: ManagerAgreementByReferenceRouteProps) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'ManagerAgreementByReferenceRouteProps'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ reference: string; }>'.
+              Type 'unknown' is not assignable to type '{ reference: string; }'.
+.next/dev/types/validator.ts(1629,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/pay/manager/receipt/[reference]/download/route")' does not satisfy the constraint 'RouteHandlerConfig<"/pay/manager/receipt/[reference]/download">'.
+  Types of property 'GET' are incompatible.
+    Type '(_request: Request, { params }: ManagerReceiptByReferenceRouteProps) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'ManagerReceiptByReferenceRouteProps'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ reference: string; }>'.
+              Type 'unknown' is not assignable to type '{ reference: string; }'.
+.next/dev/types/validator.ts(1647,31): error TS2344: Type 'typeof import("C:/Users/HP/Documents/tenuro/src/app/receipt-generator/download/[receiptId]/route")' does not satisfy the constraint 'RouteHandlerConfig<"/receipt-generator/download/[receiptId]">'.
+  Types of property 'GET' are incompatible.
+    Type '(request: Request, { params }: PublicReceiptDownloadRouteProps) => Promise<NextResponse<unknown>>' is not assignable to type '(request: NextRequest, context: { params: Promise<unknown>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<unknown>; }' is not assignable to type 'PublicReceiptDownloadRouteProps'.
+          Types of property 'params' are incompatible.
+            Type 'Promise<unknown>' is not assignable to type 'Promise<{ receiptId: string; }>'.
+              Type 'unknown' is not assignable to type '{ receiptId: string; }'.
+.next/dev/types/validator.ts(1658,51): error TS2344: Type '"/"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1667,51): error TS2344: Type '"/"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1676,51): error TS2344: Type '"/"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1685,51): error TS2344: Type '"/"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1694,51): error TS2344: Type '"/admin"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1703,51): error TS2344: Type '"/"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1712,51): error TS2344: Type '"/developer"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1721,51): error TS2344: Type '"/"' does not satisfy the constraint 'never'.
+.next/dev/types/validator.ts(1730,51): error TS2344: Type '"/manager"' does not satisfy the constraint 'never'.
+.next/types/app/developer/(workspace)/page.ts(37,29): error TS2344: Type 'DeveloperDashboardPageProps' does not satisfy the constraint 'PageProps'.
+  Types of property 'searchParams' are incompatible.
+    Type 'Record<string, string | string[] | undefined> | Promise<Record<string, string | string[] | undefined>> | undefined' is not assignable to type 'Promise<any> | undefined'.
+      Type 'Record<string, string | string[] | undefined>' is missing the following properties from type 'Promise<any>': then, catch, finally, [Symbol.toStringTag]
+src/server/repositories/manager-overview.test.ts(41,3): error TS2322: Type '{ id: string; organization_id: string; landlord_client_id: string; property_id: string; unit_label: string; unit_type: string | null; rent_frequency?: "monthly" | "annual" | "quarterly" | "biannual" | undefined; ... 4 more ...; updated_at: string; }' is not assignable to type 'ManagerUnitRow'.
+  Types of property 'rent_frequency' are incompatible.
+    Type '"monthly" | "annual" | "quarterly" | "biannual" | undefined' is not assignable to type '"monthly" | "annual" | "quarterly" | "biannual"'.
+      Type 'undefined' is not assignable to type '"monthly" | "annual" | "quarterly" | "biannual"'.
+src/server/repositories/manager-overview.test.ts(58,3): error TS2322: Type '{ id: string; organization_id: string; landlord_client_id: string; property_id: string; unit_id: string; full_name: string; phone_number: string; email: string | null; occupation: string | null; ... 14 more ...; updated_at: string; }' is not assignable to type 'ManagerTenantRow'.
+  Types of property 'payment_frequency' are incompatible.
+    Type '"monthly" | "annual" | "quarterly" | "biannual" | undefined' is not assignable to type '"monthly" | "annual" | "quarterly" | "biannual"'.
+      Type 'undefined' is not assignable to type '"monthly" | "annual" | "quarterly" | "biannual"'.

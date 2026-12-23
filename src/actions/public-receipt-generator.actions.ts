@@ -24,6 +24,8 @@ export async function generatePublicReceiptAction(
 ): Promise<PublicReceiptGeneratorActionState> {
   try {
     const parsed = publicReceiptGeneratorSchema.safeParse({
+      landlordAddress: getFormString(formData, "landlordAddress"),
+      tenantAddress: getFormString(formData, "tenantAddress"),
       landlordFullName: getFormString(formData, "landlordFullName"),
       landlordPhoneNumber: getFormString(formData, "landlordPhoneNumber"),
       landlordEmail: getFormString(formData, "landlordEmail"),
@@ -67,7 +69,9 @@ export async function generatePublicReceiptAction(
       isAppError(error) && error.code === "PUBLIC_DOCUMENT_PAYMENT_REQUIRED";
 
     if (!paymentRequired) {
-      console.error("generatePublicReceiptAction failed:", error);
+      console.error("generatePublicReceiptAction failed", {
+        reason: isAppError(error) ? error.code : "UNEXPECTED",
+      });
     }
 
     return {

@@ -1,0 +1,7 @@
+
+C:\Users\HP\Documents\tenuro\src\server\services\receipt-pdf.service.tsx
+  1003:17  warning  Image elements must have an alt prop, either with meaningful text, or an empty string for decorative images  jsx-a11y/alt-text
+  1033:17  warning  Image elements must have an alt prop, either with meaningful text, or an empty string for decorative images  jsx-a11y/alt-text
+
+✖ 2 problems (0 errors, 2 warnings)
+

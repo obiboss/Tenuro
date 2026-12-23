@@ -1,4 +1,5 @@
 import "server-only";
+import { receiptAmountWords } from "@/lib/receipt-preview";
 
 import {
   Circle,
@@ -16,6 +17,13 @@ import {
 import type { ReactNode } from "react";
 import type { RentPaymentRow } from "@/server/repositories/payments.repository";
 import type { PublicGeneratedReceiptRow } from "@/server/repositories/public-tool-leads.repository";
+
+function snapshotAddress(snapshot: Record<string, unknown>, person: string) {
+  const value = snapshot[person];
+  if (!value || typeof value !== "object") return null;
+  const address = (value as Record<string, unknown>).address;
+  return typeof address === "string" && address.trim() ? address.trim() : null;
+}
 
 export type RentReceiptPaymentBreakdown = {
   rentAmount: number;
@@ -309,8 +317,10 @@ function toTitleCase(value: string | null | undefined) {
   return (value ?? "")
     .trim()
     .toLocaleLowerCase("en-NG")
-    .replace(/(^|[\s,./()'-])([\p{L}])/gu, (_, prefix, letter: string) =>
-      `${prefix}${letter.toLocaleUpperCase("en-NG")}`,
+    .replace(
+      /(^|[\s,./()'-])([\p{L}])/gu,
+      (_, prefix, letter: string) =>
+        `${prefix}${letter.toLocaleUpperCase("en-NG")}`,
     );
 }
 
@@ -451,9 +461,7 @@ function getReceiptImages(receipt: PublicGeneratedReceiptRow) {
 
   const values = signatures as Record<string, unknown>;
   const image = (value: unknown) =>
-    typeof value === "string" && value.startsWith("data:image/")
-      ? value
-      : null;
+    typeof value === "string" && value.startsWith("data:image/") ? value : null;
 
   return {
     landlord: image(values.landlord),
@@ -774,6 +782,7 @@ function PublicReceiptPdfDocument({
     .filter(Boolean)
     .join(", ");
   const isPro = receipt.metadata.receipt_tier === "paid";
+  const newLayout = receipt.receipt_snapshot.layout_version === 2;
   const images = getReceiptImages(receipt);
   const financials = getPublicReceiptFinancials(receipt);
   const accent = isPro ? "#176B4A" : "#2457D6";
@@ -786,10 +795,15 @@ function PublicReceiptPdfDocument({
       author="Boldverse Property"
       subject="Public Rent Receipt"
     >
-      <Page size="A4" style={styles.publicPage}>
-        <View
-          style={[styles.publicHeader, { borderBottomColor: accent }]}
-        >
+      <Page
+        size="A4"
+        style={
+          newLayout
+            ? [styles.publicPage, { paddingVertical: 28, lineHeight: 1.3 }]
+            : styles.publicPage
+        }
+      >
+        <View style={[styles.publicHeader, { borderBottomColor: accent }]}>
           <View style={{ width: "62%" }}>
             <Text style={[styles.publicPropertyName, { color: accent }]}>
               {toTitleCase(receipt.property_name) || "Property"}
@@ -859,7 +873,9 @@ function PublicReceiptPdfDocument({
               </Text>
               <PublicMoney amount={financials.paid} fontSize={31} />
               <Text style={styles.publicAmountWords}>
-                {amountInWords(financials.paid)}
+                {newLayout
+                  ? receiptAmountWords(financials.paid)
+                  : amountInWords(financials.paid)}
               </Text>
             </View>
             {isPro ? (
@@ -879,8 +895,20 @@ function PublicReceiptPdfDocument({
           </View>
         </View>
 
-        <View style={styles.publicPeopleRow}>
-          <View style={styles.publicPersonCard}>
+        <View
+          style={
+            newLayout
+              ? [styles.publicPeopleRow, { marginTop: 14 }]
+              : styles.publicPeopleRow
+          }
+        >
+          <View
+            style={
+              newLayout
+                ? [styles.publicPersonCard, { padding: 12 }]
+                : styles.publicPersonCard
+            }
+          >
             <Text style={styles.publicPersonLabel}>RECEIVED FROM (TENANT)</Text>
             <Text style={styles.publicPersonName}>
               {toTitleCase(receipt.tenant_full_name)}
@@ -888,8 +916,19 @@ function PublicReceiptPdfDocument({
             <Text style={styles.publicPersonPhone}>
               {receipt.tenant_phone_number}
             </Text>
+            {newLayout && snapshotAddress(receipt.receipt_snapshot, "tenant") ? (
+              <Text style={styles.publicPersonPhone}>
+                {snapshotAddress(receipt.receipt_snapshot, "tenant")}
+              </Text>
+            ) : null}
           </View>
-          <View style={styles.publicPersonCard}>
+          <View
+            style={
+              newLayout
+                ? [styles.publicPersonCard, { padding: 12 }]
+                : styles.publicPersonCard
+            }
+          >
             <Text style={styles.publicPersonLabel}>RECEIVED BY (LANDLORD)</Text>
             <Text style={styles.publicPersonName}>
               {toTitleCase(receipt.landlord_full_name)}
@@ -897,11 +936,18 @@ function PublicReceiptPdfDocument({
             <Text style={styles.publicPersonPhone}>
               {receipt.landlord_phone_number}
             </Text>
+            {newLayout && snapshotAddress(receipt.receipt_snapshot, "landlord") ? (
+              <Text style={styles.publicPersonPhone}>
+                {snapshotAddress(receipt.receipt_snapshot, "landlord")}
+              </Text>
+            ) : null}
           </View>
         </View>
 
         <View style={styles.publicDetails}>
-          {!isPro ? <PublicDetailRow label="Property" value={propertyLabel} /> : null}
+          {!isPro ? (
+            <PublicDetailRow label="Property" value={propertyLabel} />
+          ) : null}
           {!isPro ? (
             <>
               <PublicDetailRow
@@ -941,7 +987,16 @@ function PublicReceiptPdfDocument({
           ) : null}
         </View>
 
-        <View style={styles.publicSignatures}>
+        <View
+          style={
+            newLayout
+              ? [
+                  styles.publicSignatures,
+                  { marginTop: 18, minHeight: isPro ? 92 : 72 },
+                ]
+              : styles.publicSignatures
+          }
+        >
           <View style={{ width: isPro ? "100%" : "65%" }}>
             <View style={styles.publicSignatureBox}>
               {images.landlord ? (
@@ -951,11 +1006,15 @@ function PublicReceiptPdfDocument({
                 />
               ) : (
                 <Text style={styles.publicSignatureText}>
-                  {toTitleCase(receipt.landlord_full_name)}
+                  {newLayout
+                    ? "Not signed"
+                    : toTitleCase(receipt.landlord_full_name)}
                 </Text>
               )}
             </View>
-            <Text style={styles.publicSignatureLabel}>Landlord&apos;s signature</Text>
+            <Text style={styles.publicSignatureLabel}>
+              Landlord&apos;s signature
+            </Text>
           </View>
 
           {isPro ? (
@@ -972,6 +1031,10 @@ function PublicReceiptPdfDocument({
             >
               {images.stamp ? (
                 <Image src={images.stamp} style={styles.publicStampImage} />
+              ) : newLayout && financials.balanceOutstanding > 0 ? (
+                <Text style={{ color: accent, fontSize: 11, fontWeight: 700 }}>
+                  PART PAYMENT
+                </Text>
               ) : (
                 <PaidReceiptStamp receipt={receipt} />
               )}

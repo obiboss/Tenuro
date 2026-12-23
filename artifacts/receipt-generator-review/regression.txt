@@ -1,0 +1,1 @@
+PASS: backward-compatible validation, overpayment refusal, safe attribution, amount words, verified PDF handoff, no fallback success, and synthetic old/new PDF rendering

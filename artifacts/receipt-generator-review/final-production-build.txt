@@ -1,0 +1,22 @@
+▲ Next.js 16.2.4 (webpack)
+- Environments: .env.local
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.4min
+  Running TypeScript ...
+Failed to type check.
+
+.next/types/app/developer/(workspace)/page.ts:37:29
+Type error: Type 'DeveloperDashboardPageProps' does not satisfy the constraint 'PageProps'.
+  Types of property 'searchParams' are incompatible.
+    Type 'Record<string, string | string[] | undefined> | Promise<Record<string, string | string[] | undefined>> | undefined' is not assignable to type 'Promise<any> | undefined'.
+      Type 'Record<string, string | string[] | undefined>' is missing the following properties from type 'Promise<any>': then, catch, finally, [Symbol.toStringTag]
+
+  35 |
+  36 | // Check the prop type of the entry function
+> 37 | checkFields<Diff<PageProps, FirstArg<TEntry['default']>, 'default'>>()
+     |                             ^
+  38 |
+  39 | // Check the arguments and return type of the generateMetadata function
+  40 | if ('generateMetadata' in entry) {
+Next.js build worker exited with code: 1 and signal: null

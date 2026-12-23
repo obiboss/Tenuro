@@ -11,6 +11,8 @@ export type PublicReceiptGeneratorActionState = {
     tenantFullName: string;
     tenantPhoneNumber: string;
     propertyLabel: string;
+    totalRentDue?: number;
+    balanceOutstanding?: number;
     rentAmount: number;
     paymentDate: string;
     rentPeriodStart: string;

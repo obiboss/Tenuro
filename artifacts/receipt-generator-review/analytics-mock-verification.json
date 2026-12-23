@@ -1,0 +1,290 @@
+{
+  "status": "PASS - isolated mocks only, not live GA4 property verification",
+  "sessionTimeoutMinutes": 30,
+  "stableAnonymousClient": true,
+  "cases": [
+    {
+      "channel": "google",
+      "events": [
+        {
+          "name": "page_view",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://www.google.com/"
+          }
+        },
+        {
+          "name": "receipt_page_view",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://www.google.com/"
+          }
+        },
+        {
+          "name": "receipt_generate_attempt",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://www.google.com/"
+          }
+        },
+        {
+          "name": "receipt_created",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://www.google.com/"
+          }
+        },
+        {
+          "name": "receipt_pdf_ready",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://www.google.com/"
+          }
+        },
+        {
+          "name": "receipt_template_click",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://www.google.com/"
+          }
+        },
+        {
+          "name": "receipt_sample_click",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://www.google.com/"
+          }
+        },
+        {
+          "name": "receipt_generation_blocked",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://www.google.com/",
+            "reason": "quota"
+          }
+        }
+      ]
+    },
+    {
+      "channel": "facebook",
+      "events": [
+        {
+          "name": "page_view",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://m.facebook.com/",
+            "campaign_name": "receipt_launch",
+            "campaign_source": "facebook",
+            "campaign_medium": "social",
+            "campaign_content": "sample_preview"
+          }
+        },
+        {
+          "name": "receipt_page_view",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://m.facebook.com/",
+            "campaign_name": "receipt_launch",
+            "campaign_source": "facebook",
+            "campaign_medium": "social",
+            "campaign_content": "sample_preview"
+          }
+        },
+        {
+          "name": "receipt_generate_attempt",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://m.facebook.com/",
+            "campaign_name": "receipt_launch",
+            "campaign_source": "facebook",
+            "campaign_medium": "social",
+            "campaign_content": "sample_preview"
+          }
+        },
+        {
+          "name": "receipt_created",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://m.facebook.com/",
+            "campaign_name": "receipt_launch",
+            "campaign_source": "facebook",
+            "campaign_medium": "social",
+            "campaign_content": "sample_preview"
+          }
+        },
+        {
+          "name": "receipt_pdf_ready",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://m.facebook.com/",
+            "campaign_name": "receipt_launch",
+            "campaign_source": "facebook",
+            "campaign_medium": "social",
+            "campaign_content": "sample_preview"
+          }
+        },
+        {
+          "name": "receipt_template_click",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://m.facebook.com/",
+            "campaign_name": "receipt_launch",
+            "campaign_source": "facebook",
+            "campaign_medium": "social",
+            "campaign_content": "sample_preview"
+          }
+        },
+        {
+          "name": "receipt_sample_click",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://m.facebook.com/",
+            "campaign_name": "receipt_launch",
+            "campaign_source": "facebook",
+            "campaign_medium": "social",
+            "campaign_content": "sample_preview"
+          }
+        },
+        {
+          "name": "receipt_generation_blocked",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "https://m.facebook.com/",
+            "campaign_name": "receipt_launch",
+            "campaign_source": "facebook",
+            "campaign_medium": "social",
+            "campaign_content": "sample_preview",
+            "reason": "quota"
+          }
+        }
+      ]
+    },
+    {
+      "channel": "direct",
+      "events": [
+        {
+          "name": "page_view",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": ""
+          }
+        },
+        {
+          "name": "receipt_page_view",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": ""
+          }
+        },
+        {
+          "name": "receipt_generate_attempt",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": ""
+          }
+        },
+        {
+          "name": "receipt_created",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": ""
+          }
+        },
+        {
+          "name": "receipt_pdf_ready",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": ""
+          }
+        },
+        {
+          "name": "receipt_template_click",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": ""
+          }
+        },
+        {
+          "name": "receipt_sample_click",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": ""
+          }
+        },
+        {
+          "name": "receipt_generation_blocked",
+          "params": {
+            "session_id": 1767225600,
+            "page_location": "https://boldverseproperty.com/receipt-generator/lagos",
+            "page_title": "BOPA",
+            "page_referrer": "",
+            "reason": "quota"
+          }
+        }
+      ]
+    }
+  ],
+  "funnelEvents": [
+    {
+      "name": "receipt_generation_blocked",
+      "reason": "validation"
+    },
+    {
+      "name": "receipt_generation_blocked",
+      "reason": "quota"
+    },
+    {
+      "name": "receipt_generation_blocked",
+      "reason": "generation"
+    },
+    {
+      "name": "receipt_created"
+    }
+  ]
+}

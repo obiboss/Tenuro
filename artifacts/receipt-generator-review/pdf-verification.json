@@ -1,0 +1,61 @@
+{
+  "status": "PASS",
+  "legacyFreeProAndExtraKeysTextAndPixelsUnchanged": true,
+  "fullAddressTextPreserved": true,
+  "koboWordsAndBalanceCorrect": true,
+  "signatureFooterClearancePoints": 6,
+  "examples": [
+    {
+      "example": "old-baseline",
+      "pages": 1
+    },
+    {
+      "example": "old-current",
+      "pages": 1
+    },
+    {
+      "example": "old-extra-baseline",
+      "pages": 1
+    },
+    {
+      "example": "old-extra-current",
+      "pages": 1
+    },
+    {
+      "example": "old-pro-baseline",
+      "pages": 1
+    },
+    {
+      "example": "old-pro-current",
+      "pages": 1
+    },
+    {
+      "example": "new-part",
+      "pages": 1
+    },
+    {
+      "example": "new-pro",
+      "pages": 1
+    },
+    {
+      "example": "new-full",
+      "pages": 1
+    },
+    {
+      "example": "new-long",
+      "pages": 1
+    },
+    {
+      "example": "new-pro-full",
+      "pages": 1
+    },
+    {
+      "example": "new-kobo",
+      "pages": 1
+    },
+    {
+      "example": "new-signed",
+      "pages": 1
+    }
+  ]
+}

@@ -34,6 +34,8 @@ export type GeneratedPublicReceiptResult = {
   tenantFullName: string;
   tenantPhoneNumber: string;
   propertyLabel: string;
+  totalRentDue: number;
+  balanceOutstanding: number;
   rentAmount: number;
   paymentDate: string;
   rentPeriodStart: string;
@@ -261,10 +263,7 @@ export async function generatePublicRentReceipt(
   const propertyName = cleanOptional(input.propertyName);
   const unitIdentifier = cleanOptional(input.unitIdentifier);
   const paymentReference = cleanOptional(input.paymentReference);
-  const balanceOutstanding = Math.max(
-    0,
-    input.totalRentDue - input.rentAmount,
-  );
+  const balanceOutstanding = Math.max(0, input.totalRentDue - input.rentAmount);
   const receiptNumber = createReceiptNumber();
   const propertyLabel = buildPropertyLabel(input);
 
@@ -290,13 +289,16 @@ export async function generatePublicRentReceipt(
   });
 
   const receiptSnapshot = {
+    layout_version: 2,
     receipt_number: receiptNumber,
     landlord: {
+      address: cleanOptional(input.landlordAddress),
       full_name: input.landlordFullName,
       phone_number: input.landlordPhoneNumber,
       email: landlordEmail,
     },
     tenant: {
+      address: cleanOptional(input.tenantAddress),
       full_name: input.tenantFullName,
       phone_number: input.tenantPhoneNumber,
     },
@@ -431,6 +433,8 @@ export async function generatePublicRentReceipt(
       tenantFullName: updatedReceipt.tenant_full_name,
       tenantPhoneNumber: input.tenantPhoneNumber,
       propertyLabel,
+      totalRentDue: input.totalRentDue,
+      balanceOutstanding,
       rentAmount: Number(updatedReceipt.rent_amount),
       paymentDate: updatedReceipt.payment_date,
       rentPeriodStart: updatedReceipt.rent_period_start,
@@ -454,13 +458,10 @@ export async function generatePublicRentReceipt(
         product: "receipt",
         creditType: entitlement.creditType!,
       });
-    } catch (releaseError) {
+    } catch {
       console.error(
         "Failed to restore receipt credit after generation failure.",
-        {
-          receiptId: receiptWithMessage.id,
-          releaseError,
-        },
+        { reason: "CREDIT_RESTORE_FAILED" },
       );
     }
     throw error;

@@ -1,0 +1,12 @@
+.next/types/app/developer/(workspace)/page.ts(37,29): error TS2344: Type 'DeveloperDashboardPageProps' does not satisfy the constraint 'PageProps'.
+  Types of property 'searchParams' are incompatible.
+    Type 'Record<string, string | string[] | undefined> | Promise<Record<string, string | string[] | undefined>> | undefined' is not assignable to type 'Promise<any> | undefined'.
+      Type 'Record<string, string | string[] | undefined>' is missing the following properties from type 'Promise<any>': then, catch, finally, [Symbol.toStringTag]
+src/server/repositories/manager-overview.test.ts(41,3): error TS2322: Type '{ id: string; organization_id: string; landlord_client_id: string; property_id: string; unit_label: string; unit_type: string | null; rent_frequency?: "monthly" | "annual" | "quarterly" | "biannual" | undefined; ... 4 more ...; updated_at: string; }' is not assignable to type 'ManagerUnitRow'.
+  Types of property 'rent_frequency' are incompatible.
+    Type '"monthly" | "annual" | "quarterly" | "biannual" | undefined' is not assignable to type '"monthly" | "annual" | "quarterly" | "biannual"'.
+      Type 'undefined' is not assignable to type '"monthly" | "annual" | "quarterly" | "biannual"'.
+src/server/repositories/manager-overview.test.ts(58,3): error TS2322: Type '{ id: string; organization_id: string; landlord_client_id: string; property_id: string; unit_id: string; full_name: string; phone_number: string; email: string | null; occupation: string | null; ... 14 more ...; updated_at: string; }' is not assignable to type 'ManagerTenantRow'.
+  Types of property 'payment_frequency' are incompatible.
+    Type '"monthly" | "annual" | "quarterly" | "biannual" | undefined' is not assignable to type '"monthly" | "annual" | "quarterly" | "biannual"'.
+      Type 'undefined' is not assignable to type '"monthly" | "annual" | "quarterly" | "biannual"'.

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { trackReceiptEvent } from "@/lib/receipt-funnel";
+import { useRef, useState } from "react";
 import { downloadPublicDocumentPdf } from "@/lib/public-document-download";
 import { buildWaMeUrl } from "@/lib/whatsapp";
 
@@ -11,6 +12,8 @@ type GeneratedReceiptResultProps = {
     tenantFullName: string;
     tenantPhoneNumber: string;
     propertyLabel: string;
+    totalRentDue?: number;
+    balanceOutstanding?: number;
     rentAmount: number;
     paymentDate: string;
     rentPeriodStart: string;
@@ -28,7 +31,7 @@ function formatMoney(amount: number) {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
@@ -42,6 +45,8 @@ export function GeneratedReceiptResult({
   receipt,
 }: GeneratedReceiptResultProps) {
   const [isDownloading, setIsDownloading] = useState(false);
+  const downloadLock = useRef(false);
+  const measured = useRef(false);
   const whatsappHref = buildWaMeUrl({
     phoneNumber: receipt.tenantPhoneNumber,
     message: receipt.whatsappMessage,
@@ -62,15 +67,32 @@ export function GeneratedReceiptResult({
             href={receipt.downloadUrl}
             aria-disabled={isDownloading}
             onClick={(event) => {
-              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              if (
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              )
+                return;
               event.preventDefault();
-              if (isDownloading) return;
+              if (downloadLock.current) return;
+              downloadLock.current = true;
               setIsDownloading(true);
               void downloadPublicDocumentPdf({
                 url: receipt.downloadUrl,
                 fallbackFilename: `${receipt.receiptNumber}.pdf`,
                 event: "ReceiptDownload",
-              }).finally(() => setIsDownloading(false));
+                onVerifiedHandoff: () => {
+                  if (!measured.current) {
+                    measured.current = true;
+                    trackReceiptEvent("receipt_pdf_ready");
+                  }
+                },
+              }).finally(() => {
+                downloadLock.current = false;
+                setIsDownloading(false);
+              });
             }}
             className="inline-flex min-h-11 items-center justify-center rounded-button bg-primary px-5 py-2.5 text-center text-sm font-extrabold text-white shadow-soft transition hover:bg-primary-hover"
           >
@@ -111,7 +133,7 @@ export function GeneratedReceiptResult({
           <p className="text-xs font-bold uppercase tracking-wide text-text-muted">
             Landlord
           </p>
-          <p className="mt-1 font-black text-text-strong">
+          <p className="mt-1 break-words font-black text-text-strong">
             {receipt.landlordFullName}
           </p>
         </div>
@@ -120,7 +142,7 @@ export function GeneratedReceiptResult({
           <p className="text-xs font-bold uppercase tracking-wide text-text-muted">
             Tenant
           </p>
-          <p className="mt-1 font-black text-text-strong">
+          <p className="mt-1 break-words font-black text-text-strong">
             {receipt.tenantFullName}
           </p>
         </div>
@@ -129,7 +151,7 @@ export function GeneratedReceiptResult({
           <p className="text-xs font-bold uppercase tracking-wide text-text-muted">
             Property
           </p>
-          <p className="mt-1 font-black text-text-strong">
+          <p className="mt-1 break-words font-black text-text-strong">
             {receipt.propertyLabel}
           </p>
         </div>
@@ -138,16 +160,31 @@ export function GeneratedReceiptResult({
           <p className="text-xs font-bold uppercase tracking-wide text-primary">
             Amount Paid
           </p>
-          <p className="mt-1 text-2xl font-black text-text-strong">
+          <p className="mt-1 break-words text-2xl font-black text-text-strong">
             {formatMoney(receipt.rentAmount)}
           </p>
         </div>
 
+        {typeof receipt.balanceOutstanding === "number" ? (
+          <div className="rounded-button bg-background p-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-text-muted">
+              Balance outstanding
+            </p>
+            <p className="mt-1 break-words text-xl font-black text-text-strong">
+              {formatMoney(receipt.balanceOutstanding)}
+            </p>
+            <p className="mt-1 text-xs text-text-muted">
+              {receipt.balanceOutstanding > 0
+                ? "Part payment recorded"
+                : "Paid in full"}
+            </p>
+          </div>
+        ) : null}
         <div className="rounded-button bg-background p-4">
           <p className="text-xs font-bold uppercase tracking-wide text-text-muted">
             Method
           </p>
-          <p className="mt-1 font-black text-text-strong">
+          <p className="mt-1 break-words font-black text-text-strong">
             {receipt.paymentMethod}
           </p>
         </div>
@@ -156,7 +193,7 @@ export function GeneratedReceiptResult({
           <p className="text-xs font-bold uppercase tracking-wide text-text-muted">
             Payment Date
           </p>
-          <p className="mt-1 font-black text-text-strong">
+          <p className="mt-1 break-words font-black text-text-strong">
             {formatDate(receipt.paymentDate)}
           </p>
         </div>
@@ -165,7 +202,7 @@ export function GeneratedReceiptResult({
           <p className="text-xs font-bold uppercase tracking-wide text-text-muted">
             Rent Period
           </p>
-          <p className="mt-1 font-black text-text-strong">
+          <p className="mt-1 break-words font-black text-text-strong">
             {formatDate(receipt.rentPeriodStart)} -{" "}
             {formatDate(receipt.rentPeriodEnd)}
           </p>

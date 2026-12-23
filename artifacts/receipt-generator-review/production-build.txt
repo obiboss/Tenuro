@@ -1,0 +1,222 @@
+▲ Next.js 16.2.4 (Turbopack)
+- Environments: .env.local
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 90.5min
+  Running TypeScript ...
+  Finished TypeScript in 4.4min ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/146) ...
+  Generating static pages using 3 workers (36/146) 
+  Generating static pages using 3 workers (72/146) 
+  Generating static pages using 3 workers (109/146) 
+✓ Generating static pages using 3 workers (146/146) in 17.7s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /a/property-verification/[token]
+├ ƒ /activity
+├ ƒ /admin
+├ ƒ /admin/activity
+├ ƒ /admin/demo-requests
+├ ƒ /admin/free-tools
+├ ƒ /admin/free-tools/users
+├ ƒ /admin/payment-settings
+├ ƒ /admin/payments
+├ ƒ /admin/payments/[reference]
+├ ƒ /admin/payout-verifications
+├ ƒ /agent
+├ ƒ /agent-listings/[agentId]
+├ ƒ /agent-listings/[agentId]/[listingId]/apply
+├ ƒ /agent-listings/application-fee/callback
+├ ƒ /agent/commissions
+├ ƒ /agent/listings
+├ ƒ /agent/login
+├ ƒ /agent/onboarding
+├ ƒ /agent/overview
+├ ○ /agent/register
+├ ○ /agreement-generator
+├ ● /agreement-generator/[location]
+│ ├ /agreement-generator/lagos
+│ ├ /agreement-generator/abuja
+│ ├ /agreement-generator/port-harcourt
+│ └ [+3 more paths]
+├ ƒ /agreement-generator/claim/[agreementId]
+├ ƒ /agreement-generator/download/[agreementId]
+├ ● /agreement-generator/templates/[template]
+│ ├ /agreement-generator/templates/residential-tenancy-agreement
+│ ├ /agreement-generator/templates/shop-rent-agreement
+│ ├ /agreement-generator/templates/office-lease-agreement
+│ └ [+2 more paths]
+├ ƒ /agreements
+├ ƒ /api/admin/dashboard
+├ ƒ /api/cron/overdue-alerts
+├ ƒ /api/cron/renewal-reminders
+├ ƒ /api/cron/rent-charges
+├ ƒ /api/cron/rent-due-notifications
+├ ƒ /api/files/signed-download
+├ ƒ /api/files/signed-upload
+├ ƒ /api/inngest
+├ ƒ /api/landlord/document-credits/initialize
+├ ƒ /api/landlord/document-credits/verify
+├ ƒ /api/offline/push
+├ ƒ /api/offline/read
+├ ƒ /api/onboarding/tenant/resolve
+├ ƒ /api/payout-verification/status
+├ ƒ /api/public-tools/[tool]/[documentId]/activity
+├ ƒ /api/public-tools/payment/initialize
+├ ƒ /api/public-tools/payment/verify
+├ ƒ /api/public-tools/payment/webhook
+├ ƒ /api/webhooks/paystack
+├ ƒ /api/webhooks/whatsapp
+├ ƒ /app-fees/verify
+├ ƒ /applications
+├ ƒ /auth/callback
+├ ○ /blog
+├ ● /blog/[slug]
+│ ├ /blog/how-to-write-rent-receipt-in-nigeria
+│ ├ /blog/free-rent-receipt-generator-nigeria
+│ ├ /blog/rent-receipt-requirements-in-nigeria
+│ └ [+19 more paths]
+├ ƒ /caretaker/invite/[token]
+├ ƒ /caretaker/overview
+├ ƒ /caretaker/report-payment/[tenancyId]
+├ ƒ /caretaker/request-proof/[tenancyId]
+├ ƒ /caretakers
+├ ƒ /claim/[token]
+├ ƒ /contact
+├ ƒ /dev/buyer/payment/callback
+├ ƒ /dev/buyer/purchase/[token]
+├ ƒ /dev/buyer/sale/[token]
+├ ƒ /dev/pay/[reference]
+├ ƒ /developer
+├ ƒ /developer/buyers
+├ ƒ /developer/buyers/new
+├ ƒ /developer/estates
+├ ƒ /developer/estates/[estateId]
+├ ƒ /developer/estates/new
+├ ƒ /developer/login
+├ ○ /developer/register
+├ ƒ /developer/sales
+├ ƒ /developer/sales/[saleId]
+├ ƒ /developer/sales/[saleId]/payment-plan
+├ ƒ /developer/sales/[saleId]/payment-request
+├ ƒ /developer/sales/new
+├ ƒ /developer/settings
+├ ƒ /developer/staff
+├ ƒ /developer/staff/invite/[token]
+├ ƒ /developer/subscription
+├ ○ /developers
+├ ƒ /existing-tenant-claims
+├ ƒ /existing-tenant-claims/[claimId]
+├ ƒ /existing-tenant-claims/link/[token]
+├ ƒ /forgot-password
+├ ƒ /forgot-password/verify
+├ ƒ /login
+├ ƒ /m/agreement/[token]
+├ ƒ /m/agreement/[token]/download
+├ ƒ /m/guarantor/[token]
+├ ƒ /m/report/[token]
+├ ƒ /m/tenant-onboarding/[token]
+├ ƒ /manager
+├ ƒ /manager/agreements/[agreementId]/download
+├ ƒ /manager/attention
+├ ƒ /manager/forgot-password
+├ ƒ /manager/import
+├ ƒ /manager/import/template
+├ ƒ /manager/landlords
+├ ƒ /manager/landlords/new
+├ ƒ /manager/login
+├ ƒ /manager/maintenance
+├ ƒ /manager/manager-invite/[token]
+├ ƒ /manager/onboarding
+├ ƒ /manager/overview
+├ ƒ /manager/payments
+├ ƒ /manager/payments/new
+├ ƒ /manager/payouts
+├ ƒ /manager/properties
+├ ƒ /manager/properties/[propertyId]
+├ ƒ /manager/properties/[propertyId]/settings
+├ ƒ /manager/properties/new
+├ ƒ /manager/receipts/[paymentId]/download
+├ ƒ /manager/receipts/[paymentId]/share
+├ ○ /manager/register
+├ ƒ /manager/remittances
+├ ƒ /manager/remittances/summary/download
+├ ƒ /manager/remittances/summary/share
+├ ƒ /manager/reports
+├ ƒ /manager/reports/documents/[documentId]/download
+├ ƒ /manager/reports/documents/[documentId]/share
+├ ƒ /manager/reports/landlord-statement/download
+├ ƒ /manager/reports/landlord-statement/share
+├ ƒ /manager/reports/property-report/download
+├ ƒ /manager/reports/property-report/share
+├ ƒ /manager/reports/unified/download
+├ ƒ /manager/reports/unified/share
+├ ƒ /manager/settings
+├ ƒ /manager/staff
+├ ƒ /manager/subscription
+├ ƒ /manager/tenants
+├ ƒ /manager/tenants/[tenantId]
+├ ƒ /manager/tenants/[tenantId]/download
+├ ƒ /manager/tenants/new
+├ ƒ /manager/tenants/review/[requestId]
+├ ƒ /manager/update-password
+├ ○ /managers
+├ ○ /manifest.webmanifest
+├ ƒ /notifications
+├ ƒ /onboarding/[token]
+├ ƒ /overview
+├ ƒ /pay/manager/agreement/[reference]/download
+├ ƒ /pay/manager/callback
+├ ƒ /pay/manager/receipt/[reference]/download
+├ ƒ /payment-proof/[token]
+├ ƒ /payments
+├ ƒ /payments/claims
+├ ƒ /payments/claims/[claimId]
+├ ƒ /payments/verify
+├ ○ /privacy
+├ ƒ /properties
+├ ƒ /properties/[propertyId]
+├ ƒ /properties/new
+├ ƒ /public-agreements
+├ ƒ /public-receipts
+├ ƒ /receipt-analytics-frame.html
+├ ○ /receipt-generator
+├ ● /receipt-generator/[location]
+│ ├ /receipt-generator/lagos
+│ ├ /receipt-generator/abuja
+│ ├ /receipt-generator/port-harcourt
+│ └ [+7 more paths]
+├ ƒ /receipt-generator/claim/[receiptId]
+├ ƒ /receipt-generator/download/[receiptId]
+├ ○ /refund-policy
+├ ○ /register
+├ ƒ /register/landlord/claim/[token]
+├ ƒ /renewals
+├ ƒ /reports
+├ ƒ /reset-password
+├ ○ /robots.txt
+├ ƒ /settings
+├ ○ /sitemap.xml
+├ ƒ /subscription/callback
+├ ƒ /t/activate/[token]
+├ ƒ /t/agreement/[token]
+├ ƒ /t/onboarding/[token]
+├ ƒ /t/pay/[reference]
+├ ƒ /tenant
+├ ƒ /tenants
+├ ƒ /tenants/[tenantId]
+├ ƒ /tenants/existing/new
+├ ƒ /tenants/new
+└ ○ /terms
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+

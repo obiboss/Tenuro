@@ -1,180 +1,356 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { BOPA_WHATSAPP_NUMBER } from "@/constants/bopa-contact";
+import { buildWaMeUrl } from "@/lib/whatsapp";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  FileDown,
+  CalendarDays,
+  ShieldCheck,
+} from "lucide-react";
 import { ReceiptGeneratorForm } from "@/components/public-tools/receipt-generator-form";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ReceiptDocumentPreview } from "@/components/public-tools/receipt-document-preview";
+import { ReceiptStaticDownload } from "@/components/public-tools/receipt-static-downloads";
 import { getFeaturedReceiptGeneratorLocations } from "@/lib/receipt-generator-locations";
-
+const title = "House Rent Receipt in Nigeria: Free PDF Generator | BOPA";
+const description =
+  "Create a Nigerian house rent receipt, add payment details and rent dates, sign it, and download your first PDF free. No sign-up required.";
+const image = {
+  url: "https://boldverseproperty.com/images/receipt-generator-og.png",
+  width: 1200,
+  height: 630,
+  alt: "Free House Rent Receipt Generator | Nigeria — BOPA fictional sample receipt",
+};
 export const metadata: Metadata = {
-  title: "Free Rent Receipt Generator Nigeria",
-
-  description:
-    "Generate professional Nigerian rent receipts online for landlords and tenants. Create PDF rent payment receipts for Lagos, Abuja, Port Harcourt, and all Nigerian states.",
-
-  keywords: [
-    "rent receipt generator Nigeria",
-    "rent receipt Lagos",
-    "tenant payment receipt Nigeria",
-    "landlord receipt template Nigeria",
-    "receipt generator Abuja",
-    "rent receipt PDF Nigeria",
-  ],
-
-  alternates: {
-    canonical: "https://boldverseproperty.com/receipt-generator",
-  },
-
+  title: { absolute: title },
+  description,
+  alternates: { canonical: "https://boldverseproperty.com/receipt-generator" },
   openGraph: {
-    title: "Free Rent Receipt Generator Nigeria | BOPA",
-    description:
-      "Generate professional Nigerian rent receipts online and download PDF copies instantly.",
+    title,
+    description,
     url: "https://boldverseproperty.com/receipt-generator",
     type: "website",
+    images: [image],
   },
-
-  twitter: {
-    card: "summary_large_image",
-    title: "Free Rent Receipt Generator Nigeria | BOPA",
-    description:
-      "Generate Nigerian landlord rent receipts online with PDF download support.",
-  },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
 };
-
+const faqs = [
+  [
+    "Is my first receipt really free?",
+    "Yes. Your first eligible receipt is free and carries the existing BOPA disclaimer. No sign-up is required to download it. Eligibility is checked using your existing identity details.",
+  ],
+  [
+    "What happens when I use my free receipt?",
+    "You can use the existing Receipts Pro option: 24 receipts for ₦2,500. Paid credits expire one month after payment. Buying is optional; the sample and blank template are always free.",
+  ],
+  [
+    "Can I record a part payment?",
+    "Yes. Enter the full rent due and the amount actually received. For ₦600,000 due and ₦400,000 received, the balance is ₦200,000. Do not issue a receipt for money you have not received.",
+  ],
+  [
+    "Can I use this for shop rent?",
+    "You can describe a shop or other rented unit in the property fields. Check the rules and terms that apply to your premises; a receipt records a payment and does not replace a tenancy agreement.",
+  ],
+  [
+    "Does BOPA verify the payment?",
+    "No. The landlord or authorised representative must confirm receipt of the money and check the details. A generated receipt does not mean BOPA received or verified the rent.",
+  ],
+];
 export default function ReceiptGeneratorPage() {
-  const featuredLocations = getFeaturedReceiptGeneratorLocations();
-
   return (
-    <main className="min-h-screen bg-background">
-      <section className="mx-auto max-w-7xl px-4 py-8 md:px-8 lg:py-10">
-        <header className="flex items-center justify-between gap-4">
-          <Link href="/" className="flex min-w-0 items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-2xl font-extrabold tracking-tight text-white shadow-soft">
+    <main className="min-h-screen bg-background text-text-strong">
+      <style>{`body:has(#create-receipt) a[aria-label="Need help? Chat with us on WhatsApp"] { display: none !important; }`}</style>
+      <header className="border-b border-border-soft bg-white">
+        <nav
+          aria-label="Receipt generator navigation"
+          className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-4 md:px-8"
+        >
+          <Link
+            href="/"
+            aria-label="BOPA home"
+            className="flex items-center gap-2.5"
+          >
+            <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-2xl font-extrabold text-white">
               B
-            </div>
-
-            <div className="min-w-0">
-              <p className="truncate text-lg font-extrabold tracking-tight text-text-strong">
-                Boldverse Property
-              </p>
-              <p className="truncate text-xs font-semibold text-text-muted">
-                Property Management for Modern Landlords
-              </p>
-            </div>
+            </span>
+            <span className="text-xl font-extrabold tracking-tight">
+              BOPA
+              <span className="block text-[10px] font-medium tracking-wide text-text-muted">
+                BOLDVERSE PROPERTY
+              </span>
+            </span>
           </Link>
-
-          <Link href="/agreement-generator" className="hidden sm:block">
-            <Button variant="secondary">
-              Generate Agreement
-              <ArrowRight aria-hidden="true" size={18} strokeWidth={2.6} />
-            </Button>
-          </Link>
-        </header>
-
-        <div className="py-10 lg:py-14">
-          <Badge tone="primary" size="md">
-            Free rent receipt generator Nigeria
-          </Badge>
-
-          <div className="mt-5 max-w-3xl">
-            <h1 className="text-4xl font-extrabold tracking-tight text-text-strong md:text-5xl lg:text-[3.25rem] lg:leading-[1.08]">
-              Make a rent receipt in 2 minutes.
+          <div className="flex items-center gap-4 text-xs font-bold sm:text-sm">
+            <Link
+              href="/agreement-generator"
+              className="hidden min-h-11 items-center text-text-muted sm:inline-flex"
+            >
+              Tenancy agreements
+            </Link>
+            <a
+              href={buildWaMeUrl({
+                phoneNumber: BOPA_WHATSAPP_NUMBER,
+                message: "Hello BOPA, I need help with a receipt.",
+              })}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center text-text-muted"
+            >
+              Help
+            </a>
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center gap-1 text-primary"
+            >
+              Sign in <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </nav>
+      </header>
+      <div className="mx-auto max-w-7xl px-5 md:px-8">
+        <section className="grid items-center gap-9 py-10 md:py-14 lg:grid-cols-[1.12fr_.88fr] lg:gap-16">
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-[.22em] text-primary">
+              A clear record. Peace of mind.
+            </p>
+            <h1 className="mt-4 max-w-2xl text-[2.6rem] font-extrabold leading-[1.1] tracking-[-.045em] sm:text-5xl lg:text-[3.7rem]">
+              House Rent Receipt
+              <br className="hidden sm:block" /> in Nigeria
             </h1>
-
-            <p className="mt-5 max-w-2xl text-base leading-7 text-text-normal md:text-lg">
-              Fill in four short sections. We work out the rent end date for
-              you. No account needed; you can save your records later with a
-              free BOPA account.
+            <p className="mt-5 max-w-xl text-base leading-7 text-text-muted sm:text-lg">
+              Create a professional rent receipt for your tenant in minutes. Add
+              your payment details, sign and download your first PDF free. No
+              sign-up required.
             </p>
-
-            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold text-text-strong">
-              {["Free to use", "No sign-up", "6 months, 1 year or 2 years of rent"].map(
-                (item) => (
-                  <span key={item} className="inline-flex items-center gap-2">
-                    <Check aria-hidden="true" size={19} strokeWidth={3} className="text-success" />
-                    {item}
-                  </span>
-                ),
-              )}
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a
+                href="#create-receipt"
+                className="inline-flex min-h-13 items-center justify-center gap-3 rounded-button bg-primary px-6 py-3 text-sm font-extrabold text-white shadow-soft hover:bg-primary-hover"
+              >
+                Create free receipt <ArrowDown size={17} aria-hidden="true" />
+              </a>
+              <a
+                href="#sample-receipt"
+                className="inline-flex min-h-13 items-center justify-center rounded-button border border-border-soft bg-white px-6 py-3 text-sm font-bold hover:border-primary/40"
+              >
+                View sample receipt
+              </a>
             </div>
+            <ul className="mt-7 space-y-3 text-[13px] font-semibold text-text-muted">
+              {[
+                [FileDown, "PDF download"],
+                [CalendarDays, "Automatic rent-period calculation"],
+                [ShieldCheck, "No sign-up for your first free receipt"],
+              ].map(([Icon, label]) => {
+                const I = Icon as typeof FileDown;
+                return (
+                  <li key={String(label)} className="flex items-center gap-2.5">
+                    <I size={17} className="text-primary" aria-hidden="true" />
+                    {String(label)}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-        </div>
-
-        <ReceiptGeneratorForm sourcePath="/receipt-generator" />
-
-        <section className="mt-12 grid gap-6 lg:grid-cols-[1fr_380px]">
-          <div className="rounded-card bg-surface p-5 shadow-card md:p-8">
-            <h2 className="text-2xl font-black tracking-tight text-text-strong">
-              Rent receipt generator for Nigerian landlords
-            </h2>
-
-            <div className="mt-4 space-y-4 text-sm leading-7 text-text-muted md:text-base">
-              <p>
-                BOPA helps landlords create rent receipts for tenant payments,
-                annual rent, six-month rent, bank transfer payments, cash
-                payments, and Paystack payments.
-              </p>
-
-              <p>
-                Use this free receipt generator for rent payment receipt
-                Nigeria, landlord receipt Nigeria, rent receipt template
-                Nigeria, and rent tracking Lagos workflows.
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-card bg-primary p-5 text-white shadow-card md:p-8">
-            <p className="text-sm font-bold uppercase tracking-wide text-white/75">
-              Need an agreement too?
+          <div className="mx-auto hidden w-full max-w-[460px] md:block lg:pl-5">
+            <ReceiptDocumentPreview compact />
+            <p className="mt-3 text-center text-[10px] font-medium tracking-wide text-text-muted">
+              FICTIONAL SAMPLE · NO RECORD CREATED · NO CREDIT USED
             </p>
-
-            <h2 className="mt-2 text-2xl font-black tracking-tight">
-              Generate a tenancy agreement preview.
-            </h2>
-
-            <p className="mt-3 text-sm leading-7 text-white/80">
-              After preparing the receipt, you can also generate a Nigerian
-              tenancy agreement, download the PDF, share it on WhatsApp, and
-              save it to your BOPA account.
-            </p>
-
-            <div className="mt-6">
-              <Link href="/agreement-generator">
-                <Button variant="secondary" fullWidth>
-                  Open Agreement Generator
-                </Button>
-              </Link>
-            </div>
           </div>
         </section>
-
-        <section className="mt-8 rounded-card bg-surface p-5 shadow-card md:p-8">
-          <h2 className="text-2xl font-black tracking-tight text-text-strong">
-            Popular rent receipt generator locations
-          </h2>
-
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-text-muted md:text-base">
-            Choose a location page for more specific receipt guidance, or use
-            the main generator above for any Nigerian city.
-          </p>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredLocations.map((location) => (
+        <section
+          id="create-receipt"
+          className="scroll-mt-6 border-t border-border-soft pt-8"
+        >
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[.2em] text-primary">
+                Your receipt workspace
+              </p>
+              <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                Create a house rent receipt
+              </h2>
+              <p className="mt-2 text-sm text-text-muted">
+                Four short sections. Check your details before generating.
+              </p>
+            </div>
+            <p className="text-xs text-text-muted">
+              Your details stay in this form while you edit.
+            </p>
+          </div>
+          <ReceiptGeneratorForm sourcePath="/receipt-generator" enhanced />
+        </section>
+        <section
+          className="grid gap-8 border-y border-border-soft py-10 lg:grid-cols-2 lg:gap-14"
+          id="sample-receipt"
+        >
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-primary">
+              See what you’re creating
+            </p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight">
+              House rent receipt sample
+            </h2>
+            <p className="mb-5 mt-4 max-w-lg text-sm leading-7 text-text-muted">
+              A worked example using fictional details: ₦400,000 received
+              against ₦600,000 rent due. The ₦200,000 outstanding balance stays
+              visible. This sample is not proof of payment.
+            </p>
+            <ReceiptStaticDownload kind="sample" />
+            <h2 className="mt-9 text-2xl font-extrabold tracking-tight">
+              Download a blank rent receipt template
+            </h2>
+            <p className="mb-5 mt-4 text-sm leading-7 text-text-muted">
+              Prefer to write by hand? Print the clean A4 template and fill in
+              both parties’ details, the property, amount received, dates and
+              signature. These static examples need no account and use no
+              credits.
+            </p>
+            <ReceiptStaticDownload kind="template" />
+          </div>
+          <div className="mx-auto w-full max-w-[470px]">
+            <ReceiptDocumentPreview />
+          </div>
+        </section>
+        <section className="grid gap-10 py-10 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <h2 className="text-2xl font-extrabold tracking-tight">
+              How to fill in your rent receipt
+            </h2>
+            <ol className="mt-5 space-y-4 text-sm leading-7 text-text-muted">
+              <li>
+                <strong className="text-text-strong">
+                  1. Identify the people and property.
+                </strong>{" "}
+                Enter the landlord and tenant names, phone numbers and separate
+                addresses. Only select the rented property as the tenant’s
+                address if that is true.
+              </li>
+              <li>
+                <strong className="text-text-strong">
+                  2. Record what actually changed hands.
+                </strong>{" "}
+                For full payment, rent due and amount received are the same. For
+                part payment, enter the smaller amount actually received; BOPA
+                calculates the outstanding balance.
+              </li>
+              <li>
+                <strong className="text-text-strong">
+                  3. Check the dates.
+                </strong>{" "}
+                Date paid is when you received the money. Rent starts on is the
+                first covered day. The calculated end date is the day before the
+                next period begins. Check the duration against the tenancy and
+                applicable law.
+              </li>
+              <li>
+                <strong className="text-text-strong">
+                  4. Review, sign and download.
+                </strong>{" "}
+                Check the preview, add an optional landlord signature and create
+                your receipt. Download the PDF or share it using the existing
+                WhatsApp action.
+              </li>
+            </ol>
+            <p className="mt-5 text-sm leading-7 text-text-muted">
+              For a fuller worked guide, read{" "}
               <Link
-                key={location.slug}
-                href={`/receipt-generator/${location.slug}`}
-                className="rounded-button border border-border-soft bg-background p-4 transition hover:border-primary/40 hover:bg-primary-soft"
+                className="font-bold text-primary underline"
+                href="/blog/how-to-write-rent-receipt-in-nigeria"
               >
-                <p className="font-black text-text-strong">{location.label}</p>
-                <p className="mt-1 text-sm font-semibold text-text-muted">
-                  {location.seoKeyword}
-                </p>
+                how to write a rent receipt in Nigeria
               </Link>
+              .
+            </p>
+          </div>
+          <div>
+            <h2 className="text-2xl font-extrabold tracking-tight">
+              What information should a rent receipt include?
+            </h2>
+            <p className="mt-5 text-sm leading-7 text-text-muted">
+              Record the payment date, both parties’ names and addresses, a
+              clear description and location of the premises, the amount
+              received and the period covered. Add the payment method, reference
+              if available, balance and landlord’s signature to make the record
+              easier to check.
+            </p>
+            <p className="mt-4 text-sm leading-7 text-text-muted">
+              Section 5 of the{" "}
+              <a
+                className="font-semibold text-primary underline"
+                href="https://lagosstatemoj.org/wp-content/uploads/2020/12/Tenancy-Law-2011.pdf"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Lagos Tenancy Law 2011
+              </a>{" "}
+              specifies receipt details where that law applies. Coverage and
+              requirements vary; this tool does not promise nationwide legal
+              compliance. See our{" "}
+              <Link
+                className="font-bold text-primary underline"
+                href="/blog/rent-receipt-requirements-in-nigeria"
+              >
+                receipt requirements guide
+              </Link>
+              .
+            </p>
+            <h3 className="mt-6 text-lg font-extrabold">
+              A bank alert is not the same as a receipt
+            </h3>
+            <p className="mt-3 text-sm leading-7 text-text-muted">
+              An alert can show that a transfer occurred, but may not identify
+              the tenancy, covered dates or balance. A receipt records what the
+              landlord acknowledges receiving for that property and period. Keep
+              the transfer evidence too. Read about{" "}
+              <Link
+                className="font-bold text-primary underline"
+                href="/blog/proof-of-rent-payment-in-nigeria"
+              >
+                proof of rent payment
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
+        <section className="border-t border-border-soft py-10">
+          <h2 className="text-2xl font-extrabold tracking-tight">
+            Frequently asked questions
+          </h2>
+          <div className="mt-5 divide-y divide-border-soft">
+            {faqs.map(([question, answer]) => (
+              <details key={question} className="group py-5">
+                <summary className="min-h-8 cursor-pointer text-base font-bold">
+                  {question}
+                </summary>
+                <p className="mt-3 max-w-3xl text-sm leading-7 text-text-muted">
+                  {answer}
+                </p>
+              </details>
             ))}
           </div>
         </section>
-      </section>
-
+        <nav
+          aria-label="Location receipt guides"
+          className="border-t border-border-soft py-8"
+        >
+          <p className="text-xs font-bold uppercase tracking-widest text-text-muted">
+            Local receipt guidance
+          </p>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-primary">
+            {getFeaturedReceiptGeneratorLocations().map((location) => (
+              <Link
+                key={location.slug}
+                href={`/receipt-generator/${location.slug}`}
+              >
+                {location.label}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      </div>
     </main>
   );
 }

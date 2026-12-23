@@ -20,12 +20,16 @@ const phoneSchema = z
   .min(7, "Enter a valid Nigerian phone number.")
   .max(20, "Phone number is too long.");
 
-const moneySchema = z.coerce
-  .number({
-    message: "Enter a valid rent amount.",
-  })
-  .positive("Rent amount must be greater than zero.")
-  .max(999_999_999, "Rent amount is too high.");
+const moneySchema = z.preprocess(
+  (value) =>
+    typeof value === "string" ? value.replace(/,/g, "").trim() : value,
+  z.coerce
+    .number({
+      message: "Enter a valid rent amount.",
+    })
+    .positive("Rent amount must be greater than zero.")
+    .max(999_999_999, "Rent amount is too high."),
+);
 
 const dateSchema = z
   .string()
@@ -58,6 +62,8 @@ export const publicReceiptPaymentMethodSchema = z.enum([
 
 export const publicReceiptGeneratorSchema = z
   .object({
+    landlordAddress: optionalText,
+    tenantAddress: optionalText,
     landlordFullName: requiredText("Landlord full name"),
     landlordPhoneNumber: phoneSchema,
     landlordEmail: z

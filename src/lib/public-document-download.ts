@@ -7,6 +7,7 @@ export async function downloadPublicDocumentPdf(params: {
   url: string;
   fallbackFilename: string;
   event: MetaDocumentDownloadEvent;
+  onVerifiedHandoff?: () => void;
 }) {
   const downloadUrl = new URL(params.url, window.location.origin);
   if (downloadUrl.origin !== window.location.origin) {
@@ -19,7 +20,13 @@ export async function downloadPublicDocumentPdf(params: {
       credentials: "same-origin",
       cache: "no-store",
     });
-    if (!response.ok || !response.headers.get("content-type")?.toLowerCase().includes("application/pdf")) {
+    if (
+      !response.ok ||
+      !response.headers
+        .get("content-type")
+        ?.toLowerCase()
+        .includes("application/pdf")
+    ) {
       throw new Error("The PDF download was not successful.");
     }
 
@@ -29,9 +36,13 @@ export async function downloadPublicDocumentPdf(params: {
       throw new Error("The download response was not a PDF.");
     }
 
-    const filename = /filename="([^"]+)"/i.exec(response.headers.get("content-disposition") ?? "")?.[1]
-      ?? params.fallbackFilename;
-    const objectUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    const filename =
+      /filename="([^"]+)"/i.exec(
+        response.headers.get("content-disposition") ?? "",
+      )?.[1] ?? params.fallbackFilename;
+    const objectUrl = URL.createObjectURL(
+      new Blob([bytes], { type: "application/pdf" }),
+    );
     const link = document.createElement("a");
     link.href = objectUrl;
     link.download = filename;
@@ -39,6 +50,11 @@ export async function downloadPublicDocumentPdf(params: {
     link.click();
     link.remove();
     trackMetaDocumentDownload(params.event);
+    try {
+      params.onVerifiedHandoff?.();
+    } catch {
+      /* Measurement must never interrupt a download. */
+    }
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
   } catch {
     // Keep the existing direct-download route available if the browser cannot fetch the PDF.

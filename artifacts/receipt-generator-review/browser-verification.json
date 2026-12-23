@@ -1,0 +1,49 @@
+{
+  "widths": [
+    375,
+    390,
+    768,
+    1440
+  ],
+  "downloads": [
+    "bopa-house-rent-receipt-sample.pdf",
+    "bopa-house-rent-receipt-template.pdf"
+  ],
+  "events": [
+    {
+      "name": "receipt_generate_attempt"
+    },
+    {
+      "name": "receipt_generation_blocked",
+      "reason": "validation"
+    },
+    {
+      "name": "receipt_sample_click"
+    },
+    {
+      "name": "receipt_template_click"
+    }
+  ],
+  "pageErrors": [],
+  "analytics": "Receipt DOM funnel events only; shared analytics restored, live GA integration blocked pending review/configuration",
+  "metrics": {
+    "navigation": [
+      {
+        "domContentLoaded": 1078.7999999523163,
+        "load": 1992.2000000476837
+      }
+    ],
+    "paint": [
+      {
+        "name": "first-paint",
+        "time": 1264
+      },
+      {
+        "name": "first-contentful-paint",
+        "time": 1264
+      }
+    ],
+    "lcp": 1756,
+    "cls": 0
+  }
+}
