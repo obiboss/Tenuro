@@ -72,17 +72,28 @@ export function OfflineConflictDialog({
     }
 
     let subscription: Subscription | null = null;
-
-    try {
-      subscription = liveQuery(listUnresolvedOfflineConflicts).subscribe({
-        next: setConflicts,
-        error: () => setMessage("Saved records could not be opened on this device."),
+    let active = true;
+    Promise.resolve()
+      .then(() => {
+        if (!active) return;
+        subscription = liveQuery(listUnresolvedOfflineConflicts).subscribe({
+          next: (records) => {
+            if (active) setConflicts(records);
+          },
+          error: () => {
+            if (active)
+              setMessage("Saved records could not be opened on this device.");
+          },
+        });
+      })
+      .catch(() => {
+        if (active)
+          setMessage("Saved records could not be opened on this device.");
       });
-    } catch {
-      setMessage("Saved records could not be opened on this device.");
-    }
-
-    return () => subscription?.unsubscribe();
+    return () => {
+      active = false;
+      subscription?.unsubscribe();
+    };
   }, [open]);
 
   async function retryConflict(conflict: OfflineConflictRecord) {
@@ -165,11 +176,15 @@ export function OfflineConflictDialog({
       <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-card bg-white shadow-card">
         <div className="sticky top-0 flex items-start justify-between gap-4 border-b border-border-soft bg-white p-4">
           <div>
-            <h2 id="offline-review-title" className="text-lg font-black text-text-strong">
+            <h2
+              id="offline-review-title"
+              className="text-lg font-black text-text-strong"
+            >
               Review saved records
             </h2>
             <p className="mt-1 text-sm font-semibold leading-6 text-text-muted">
-              These records remain on this device until you choose what BOPA should do.
+              These records remain on this device until you choose what BOPA
+              should do.
             </p>
           </div>
           <button
@@ -184,7 +199,10 @@ export function OfflineConflictDialog({
 
         <div className="space-y-3 p-4">
           {message ? (
-            <div role="alert" className="rounded-button bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+            <div
+              role="alert"
+              className="rounded-button bg-danger-soft px-4 py-3 text-sm font-semibold text-danger"
+            >
               {message}
             </div>
           ) : null}

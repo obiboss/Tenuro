@@ -1,67 +1,82 @@
 import { pdf } from "@react-pdf/renderer";
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
-import { ManagerUnifiedPropertyReportPdf } from "@/server/pdf/manager-unified-property-report-pdf";
-import { getManagerUnifiedReportData } from "@/server/services/manager-unified-report.service";
+import { LandlordCashStatementPdf } from "@/server/pdf/landlord-cash-statement-pdf";
+import { getLandlordStatementPageData } from "@/server/services/landlord-statement-data.service";
+import { landlordStatementRequestSchema } from "@/server/validators/landlord-statement.schema";
+import { previewLandlordStatement } from "@/lib/landlord-statement-preview";
+import type { StatementRequest } from "@/lib/landlord-statement-data";
+import { isAppError } from "@/server/errors/app-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function safeFilePart(value: string) {
-  return value
-    .trim()
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase() || "property";
+async function render(input: StatementRequest) {
+  const data = await getLandlordStatementPageData(input);
+  if (!data.dataset?.properties.length)
+    return NextResponse.json(
+      { message: "Select an owner with a property before downloading." },
+      { status: 400 },
+    );
+  const preview = previewLandlordStatement(data.dataset, data.request);
+  const blob = await pdf(LandlordCashStatementPdf({ preview })).toBlob();
+  return new NextResponse(await blob.arrayBuffer(), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="landlord-statement-${preview.statement.from}-to-${preview.statement.to}.pdf"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
-
+function failure(error: unknown) {
+  unstable_rethrow(error);
+  return NextResponse.json(
+    {
+      message: isAppError(error)
+        ? error.userMessage
+        : "The statement could not be prepared. Review the selected records.",
+    },
+    { status: isAppError(error) ? error.status : 400 },
+  );
+}
 export async function GET(request: Request) {
   try {
-    const url = new URL(request.url);
-    const data = await getManagerUnifiedReportData({
-      landlordClientId: url.searchParams.get("landlordClientId"),
-      propertyId: url.searchParams.get("propertyId"),
-      dateFrom: url.searchParams.get("dateFrom"),
-      dateTo: url.searchParams.get("dateTo"),
-    });
-
-    if (!data.snapshot) {
+    const query = new URL(request.url).searchParams;
+    return await render(
+      landlordStatementRequestSchema.parse({
+        landlordClientId: query.get("landlordClientId"),
+        propertyId: query.get("propertyId"),
+        dateFrom: query.get("dateFrom") || undefined,
+        dateTo: query.get("dateTo") || undefined,
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+export async function POST(request: Request) {
+  try {
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin)
       return NextResponse.json(
-        {
-          ok: false,
-          message: "Select a landlord and property before downloading the report.",
-        },
+        { message: "Open the statement in BOPA before downloading." },
+        { status: 403 },
+      );
+    if (Number(request.headers.get("content-length") ?? 0) > 100000)
+      return NextResponse.json(
+        { message: "The statement request is too large." },
+        { status: 413 },
+      );
+    const body: unknown = await request.json();
+    const parsed = landlordStatementRequestSchema.parse(body);
+    if (!parsed.dataVersion)
+      return NextResponse.json(
+        { message: "Generate a fresh preview before downloading." },
         { status: 400 },
       );
-    }
-
-    const document = ManagerUnifiedPropertyReportPdf({
-      snapshot: data.snapshot,
-    });
-    const blob = await pdf(document).toBlob();
-    const fileBuffer = await blob.arrayBuffer();
-    const fileName = `bopa-${safeFilePart(
-      data.snapshot.landlord.landlord_name,
-    )}-${safeFilePart(data.snapshot.property.property_name)}-${
-      data.snapshot.period.dateFrom
-    }-to-${data.snapshot.period.dateTo}.pdf`;
-
-    return new NextResponse(fileBuffer, {
-      status: 200,
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${fileName}"`,
-        "Cache-Control": "private, no-store",
-      },
-    });
+    return await render(parsed);
   } catch (error) {
-    console.error("manager unified property report download failed", error);
-
-    return NextResponse.json(
-      {
-        ok: false,
-        message: "The property report could not be downloaded.",
-      },
-      { status: 500 },
-    );
+    return failure(error);
   }
 }
