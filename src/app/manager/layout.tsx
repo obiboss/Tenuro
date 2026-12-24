@@ -23,6 +23,7 @@ export default async function ManagerLayout({ children }: ManagerLayoutProps) {
 
   const organization = access?.organization ?? null;
   const staffRole = access?.staffRole ?? "owner";
+  let hasWorkspaceAccess = false;
 
   const pathname = (await headers()).get("x-pathname") ?? "";
   const isOnboardingPath = pathname === "/manager/onboarding";
@@ -42,6 +43,7 @@ export default async function ManagerLayout({ children }: ManagerLayoutProps) {
       workspaceType: "manager",
       profileEmail: manager.email,
     });
+    hasWorkspaceAccess = subscriptionData.hasAccess;
 
     if (!subscriptionData.hasAccess && !isSubscriptionPath) {
       redirect("/manager/subscription");
@@ -66,6 +68,7 @@ export default async function ManagerLayout({ children }: ManagerLayoutProps) {
         managerName={manager.fullName}
         organizationName={organization?.organization_name}
         staffRole={staffRole}
+        canPrefetchWorkspace={hasWorkspaceAccess}
       >
         {children}
       </ManagerShell>

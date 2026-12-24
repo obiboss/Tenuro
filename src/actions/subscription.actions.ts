@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { BusinessSubscriptionActionState } from "@/actions/subscription.state";
 import type { BusinessWorkspaceType } from "@/constants/business-subscription";
 import { errorResult } from "@/server/errors/result";
 import {
@@ -15,19 +16,6 @@ import {
   businessSubscriptionCheckoutSchema,
   businessSubscriptionManageSchema,
 } from "@/server/validators/subscription.schema";
-
-export type BusinessSubscriptionActionState = {
-  ok: boolean;
-  message: string;
-  redirectUrl?: string;
-  fieldErrors?: Record<string, string[]>;
-};
-
-export const initialBusinessSubscriptionActionState: BusinessSubscriptionActionState =
-  {
-    ok: false,
-    message: "",
-  };
 
 function toActionError(error: unknown): BusinessSubscriptionActionState {
   const result = errorResult(error);

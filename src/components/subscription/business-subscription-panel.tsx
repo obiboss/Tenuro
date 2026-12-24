@@ -8,10 +8,10 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
-  initialBusinessSubscriptionActionState,
   initializeBusinessSubscriptionAction,
   manageBusinessSubscriptionAction,
 } from "@/actions/subscription.actions";
+import { initialBusinessSubscriptionActionState } from "@/actions/subscription.state";
 import {
   BUSINESS_SUBSCRIPTION_ANNUAL_SAVING_NAIRA,
   BUSINESS_SUBSCRIPTION_PRICES,

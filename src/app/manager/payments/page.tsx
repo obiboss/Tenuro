@@ -8,12 +8,12 @@ import {
   listManagerTenants,
   listManagerUnits,
 } from "@/server/repositories/manager.repository";
-import { requireManagerWorkspaceOperator } from "@/server/services/auth.service";
+import { requireManagerPageWorkspaceOperator } from "@/server/services/manager-page-access.service";
 import { listAllManagerRentPayments } from "@/server/services/manager-operational-data.service";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 
 export default async function ManagerPaymentsPage() {
-  const manager = await requireManagerWorkspaceOperator();
+  const manager = await requireManagerPageWorkspaceOperator();
   const supabase = await createSupabaseServerClient();
   const organization = await getManagerOrganizationForCurrentUser(
     supabase,

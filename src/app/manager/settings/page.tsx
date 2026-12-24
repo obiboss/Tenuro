@@ -10,11 +10,11 @@ import {
 } from "@/server/services/manager-bank.service";
 import { getPaystackPayoutVerificationUiState } from "@/server/services/paystack-verification.service";
 import { getManagerOrganizationForCurrentUser } from "@/server/repositories/manager.repository";
-import { requireManagerWorkspaceOperator } from "@/server/services/auth.service";
+import { requireManagerPageWorkspaceOperator } from "@/server/services/manager-page-access.service";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 
 export default async function ManagerSettingsPage() {
-  const manager = await requireManagerWorkspaceOperator();
+  const manager = await requireManagerPageWorkspaceOperator();
   const supabase = await createSupabaseServerClient();
 
   const organization = await getManagerOrganizationForCurrentUser(

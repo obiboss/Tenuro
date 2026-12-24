@@ -183,6 +183,10 @@ function getStandaloneServerStatus() {
 }
 
 function getOfflinePrimeRoutes(pathname: string) {
+  if (pathname === "/manager/subscription" || pathname.startsWith("/manager/subscription/")) {
+    return [pathname];
+  }
+
   if (pathname.startsWith("/manager")) {
     return [
       pathname,
@@ -211,6 +215,15 @@ function getOfflinePrimeRoutes(pathname: string) {
 }
 
 function primeOfflineRoutes(worker: ServiceWorker | null) {
+  // The root loading screen can mount before the Manager subscription guard.
+  // Wait for its authorized shell rather than warming protected routes early.
+  if (
+    window.location.pathname.startsWith("/manager") &&
+    !document.querySelector('[data-manager-workspace-access="true"]')
+  ) {
+    return;
+  }
+
   worker?.postMessage({
     type: "BOPA_PRIME_OFFLINE_ROUTES",
     routes: getOfflinePrimeRoutes(window.location.pathname),
@@ -522,6 +535,10 @@ export function PwaRuntime() {
       }
     }
 
+    function handleManagerWorkspaceReady() {
+      primeOfflineRoutes(registration?.active ?? navigator.serviceWorker.controller);
+    }
+
     function updateOnVisible() {
       if (
         document.visibilityState === "visible" &&
@@ -543,6 +560,7 @@ export function PwaRuntime() {
       "controllerchange",
       handleControllerChange,
     );
+    window.addEventListener("bopa:manager-workspace-ready", handleManagerWorkspaceReady);
     navigator.serviceWorker.addEventListener(
       "message",
       handleServiceWorkerMessage,
@@ -555,6 +573,7 @@ export function PwaRuntime() {
     void registerServiceWorker();
 
     return () => {
+      window.removeEventListener("bopa:manager-workspace-ready", handleManagerWorkspaceReady);
       navigator.serviceWorker.removeEventListener(
         "controllerchange",
         handleControllerChange,

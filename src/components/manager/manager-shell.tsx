@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -35,6 +35,7 @@ type ManagerShellProps = {
   managerName: string;
   organizationName?: string | null;
   staffRole: ManagerWorkspaceRole;
+  canPrefetchWorkspace?: boolean;
 };
 
 type ManagerNavItem = {
@@ -126,11 +127,11 @@ const navSections: ManagerNavSection[] = [
   },
 ];
 
-function BoldverseManagerBrand() {
+function BoldverseManagerBrand({ canPrefetch }: { canPrefetch: boolean }) {
   return (
     <Link
       href="/manager/overview"
-      prefetch={true}
+      prefetch={canPrefetch}
       className="flex min-w-0 items-center gap-3"
     >
       <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-xl font-extrabold tracking-tight text-white shadow-soft">
@@ -154,8 +155,14 @@ export function ManagerShell({
   managerName,
   organizationName,
   staffRole,
+  canPrefetchWorkspace = true,
 }: ManagerShellProps) {
   const pathname = usePathname();
+  useEffect(() => {
+    if (canPrefetchWorkspace) {
+      window.dispatchEvent(new Event("bopa:manager-workspace-ready"));
+    }
+  }, [canPrefetchWorkspace]);
   const roleLabel = MANAGER_STAFF_ROLE_LABELS[staffRole];
   const visibleNavSections = navSections
     .map((section) => ({
@@ -179,9 +186,9 @@ export function ManagerShell({
 
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background" data-manager-workspace-access={canPrefetchWorkspace}>
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border-soft bg-white px-4 py-5 lg:block">
-          <BoldverseManagerBrand />
+          <BoldverseManagerBrand canPrefetch={canPrefetchWorkspace} />
 
           <nav className="mt-6 space-y-5" aria-label="Manager navigation">
             {visibleNavSections.map((section) => (
@@ -202,7 +209,7 @@ export function ManagerShell({
                         key={item.href}
                         href={item.href}
                         prefetch={
-                          isAggressiveWorkflowPrefetchAllowed(item.href)
+                          canPrefetchWorkspace && isAggressiveWorkflowPrefetchAllowed(item.href)
                             ? true
                             : false
                         }
@@ -229,7 +236,7 @@ export function ManagerShell({
           <header className="sticky top-0 z-30 border-b border-border-soft bg-white/95 px-4 py-2.5 backdrop-blur md:px-6">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
               <div className="lg:hidden">
-                <BoldverseManagerBrand />
+                <BoldverseManagerBrand canPrefetch={canPrefetchWorkspace} />
               </div>
 
               <div className="hidden min-w-0 lg:block">
@@ -284,7 +291,7 @@ export function ManagerShell({
                   key={item.href}
                   href={item.href}
                   prefetch={
-                    isAggressiveWorkflowPrefetchAllowed(item.href)
+                    canPrefetchWorkspace && isAggressiveWorkflowPrefetchAllowed(item.href)
                       ? true
                       : false
                   }
@@ -301,7 +308,7 @@ export function ManagerShell({
                 </Link>
               );
             })}
-            <ManagerMobileMoreMenu sections={mobileMoreSections} />
+            <ManagerMobileMoreMenu sections={mobileMoreSections} canPrefetchWorkspace={canPrefetchWorkspace} />
           </div>
         </nav>
       </div>
