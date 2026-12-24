@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { BOPA_WHATSAPP_NUMBER } from "@/constants/bopa-contact";
 import { buildWaMeUrl } from "@/lib/whatsapp";
 
@@ -15,6 +16,7 @@ function clampPosition(position: Position, element: HTMLElement): Position {
 }
 
 export function GlobalWhatsAppHelp() {
+  const pathname = usePathname();
   const linkRef = useRef<HTMLAnchorElement>(null);
   const dragRef = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null);
   const draggedRef = useRef(false);
@@ -56,6 +58,10 @@ export function GlobalWhatsAppHelp() {
     }
     if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId);
   }
+
+  // Reports provides an inline support link so the floating control cannot
+  // obscure financial actions or the mobile More menu.
+  if (pathname === "/manager/reports") return null;
 
   return (
     <a

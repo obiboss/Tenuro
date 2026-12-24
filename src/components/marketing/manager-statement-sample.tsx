@@ -31,6 +31,7 @@ export function ManagerStatementSample() {
           </span>
           <span className={styles.sampleTag}>Fictional example</span>
         </div>
+        <p className={styles.statementIssuer}>{sample.company}</p>
         <div className={styles.statementHeading}>
           <p>LANDLORD STATEMENT</p>
           <h2>{sample.landlord}</h2>
@@ -71,6 +72,7 @@ export function ManagerStatementSample() {
             <ArrowUpRight size={14} aria-hidden="true" />
           </a>
           <p>Illustrative sample. Fictional records. No sign-up.</p>
+          <p className={styles.samplePowered}>Powered by BOPA</p>
         </div>
       </div>
       <div className={styles.sampleAnnotation}>

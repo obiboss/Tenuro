@@ -1,97 +1,61 @@
 import { NextResponse } from "next/server";
-import { getManagerUnifiedReportData } from "@/server/services/manager-unified-report.service";
+import { unstable_rethrow } from "next/navigation";
+import { getLandlordStatementPageData } from "@/server/services/landlord-statement-data.service";
+import { previewLandlordStatement } from "@/lib/landlord-statement-preview";
+import {
+  statementDisplayDate,
+  statementMoney,
+  statementSummaryRows,
+} from "@/lib/landlord-statement-format";
 import { buildWaMeUrl } from "@/server/utils/whatsapp";
+import { isAppError } from "@/server/errors/app-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function money(value: number) {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function date(value: string) {
-  return new Intl.DateTimeFormat("en-NG", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(`${value}T00:00:00`));
-}
-
 export async function GET(request: Request) {
   try {
-    const url = new URL(request.url);
-    const data = await getManagerUnifiedReportData({
-      landlordClientId: url.searchParams.get("landlordClientId"),
-      propertyId: url.searchParams.get("propertyId"),
-      dateFrom: url.searchParams.get("dateFrom"),
-      dateTo: url.searchParams.get("dateTo"),
+    const query = new URL(request.url).searchParams;
+    const data = await getLandlordStatementPageData({
+      landlordClientId: query.get("landlordClientId"),
+      propertyId: query.get("propertyId"),
+      dateFrom: query.get("dateFrom"),
+      dateTo: query.get("dateTo"),
     });
-
-    if (!data.snapshot) {
+    if (!data.dataset?.properties.length)
       return NextResponse.json(
-        {
-          ok: false,
-          message: "Select a landlord and property before sending the report.",
-        },
+        { message: "Select an owner with a property before sharing." },
         { status: 400 },
       );
-    }
-
-    if (!data.snapshot.landlord.landlord_phone) {
+    if (!data.dataset.landlord.phone)
       return NextResponse.json(
-        {
-          ok: false,
-          message: "Add the landlord phone number before sending the report.",
-        },
+        { message: "Add the owner's phone number before sharing." },
         { status: 400 },
       );
-    }
-
+    const { statement } = previewLandlordStatement(data.dataset, data.request);
     const message = [
-      `Hello ${data.snapshot.landlord.landlord_name},`,
-      "",
-      `Here is the summary for ${data.snapshot.property.property_name} from ${date(
-        data.snapshot.period.dateFrom,
-      )} to ${date(data.snapshot.period.dateTo)}.`,
-      "",
-      `Rent collected: ${money(data.snapshot.totals.rentCollected)}`,
-      `Manager commission: ${money(data.snapshot.totals.managerCommission)}`,
-      `Maintenance and expenses: ${money(
-        data.snapshot.totals.maintenanceAndExpenses,
-      )}`,
-      `Amount remitted: ${money(data.snapshot.totals.amountRemitted)}`,
-      `Pending landlord balance: ${money(
-        data.snapshot.totals.pendingLandlordBalance,
-      )}`,
-      "",
-      `Occupied units: ${data.snapshot.occupancy.occupiedUnits} of ${data.snapshot.occupancy.totalUnits}`,
-      `Tenants owing: ${data.snapshot.occupancy.tenantsOwing}`,
-      `Tenants due soon: ${data.snapshot.occupancy.tenantsDueSoon}`,
-      "",
-      "A professional PDF copy can also be downloaded from BOPA Manager.",
-      "",
-      "BOPA - Boldverse Property App",
+      `Hello ${data.dataset.landlord.name},`,
+      `Your statement: ${statementDisplayDate(statement.from)} to ${statementDisplayDate(statement.to)}.`,
+      ...statementSummaryRows(statement).map(
+        (row) => `${row.label}: ${statementMoney(row.value)}`,
+      ),
+      ...(statement.status === "needs_review"
+        ? ["Some figures need confirmation; review the full statement."]
+        : []),
+      data.dataset.organization.name,
     ].join("\n");
-
     return NextResponse.redirect(
-      buildWaMeUrl({
-        phoneNumber: data.snapshot.landlord.landlord_phone,
-        message,
-      }),
+      buildWaMeUrl({ phoneNumber: data.dataset.landlord.phone, message }),
     );
   } catch (error) {
-    console.error("manager unified property report share failed", error);
-
+    unstable_rethrow(error);
     return NextResponse.json(
       {
-        ok: false,
-        message: "The report could not be prepared for WhatsApp.",
+        message: isAppError(error)
+          ? error.userMessage
+          : "The statement summary could not be prepared.",
       },
-      { status: 500 },
+      { status: isAppError(error) ? error.status : 400 },
     );
   }
 }
