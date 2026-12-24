@@ -1,13 +1,7 @@
 "use client";
 
 import { liveQuery, type Subscription } from "dexie";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { openOfflineDatabase } from "@/lib/offline/database";
 import type {
   ManagerOfflineLandlordClientRow,
@@ -66,31 +60,31 @@ async function readManagerOfflineData(input: {
     payments,
     maintenanceRequests,
   ] = await Promise.all([
-      db.managerLandlordClients
-        .where("[ownerProfileId+workspaceId]")
-        .equals(scope)
-        .toArray(),
-      db.managerProperties
-        .where("[ownerProfileId+workspaceId]")
-        .equals(scope)
-        .toArray(),
-      db.managerUnits
-        .where("[ownerProfileId+workspaceId]")
-        .equals(scope)
-        .toArray(),
-      db.managerTenants
-        .where("[ownerProfileId+workspaceId]")
-        .equals(scope)
-        .toArray(),
-      db.managerRentPayments
-        .where("[ownerProfileId+workspaceId]")
-        .equals(scope)
-        .toArray(),
-      db.managerMaintenanceRequests
-        .where("[ownerProfileId+workspaceId]")
-        .equals(scope)
-        .toArray(),
-    ]);
+    db.managerLandlordClients
+      .where("[ownerProfileId+workspaceId]")
+      .equals(scope)
+      .toArray(),
+    db.managerProperties
+      .where("[ownerProfileId+workspaceId]")
+      .equals(scope)
+      .toArray(),
+    db.managerUnits
+      .where("[ownerProfileId+workspaceId]")
+      .equals(scope)
+      .toArray(),
+    db.managerTenants
+      .where("[ownerProfileId+workspaceId]")
+      .equals(scope)
+      .toArray(),
+    db.managerRentPayments
+      .where("[ownerProfileId+workspaceId]")
+      .equals(scope)
+      .toArray(),
+    db.managerMaintenanceRequests
+      .where("[ownerProfileId+workspaceId]")
+      .equals(scope)
+      .toArray(),
+  ]);
 
   return {
     ready: true,
@@ -113,31 +107,42 @@ export function ManagerOfflineDataProvider({
   workspaceId: string | null;
   children: React.ReactNode;
 }) {
-  const [snapshot, setSnapshot] = useState(EMPTY_SNAPSHOT);
+  const scope = `${ownerProfileId}:${workspaceId ?? ""}`;
+  const [state, setState] = useState({ scope, snapshot: EMPTY_SNAPSHOT });
 
   useEffect(() => {
-    if (!workspaceId) {
-      setSnapshot({ ...EMPTY_SNAPSHOT, ready: true });
-      return;
-    }
-
+    if (!workspaceId) return;
+    let active = true;
     let subscription: Subscription | null = null;
-
-    try {
-      subscription = liveQuery(() =>
-        readManagerOfflineData({ ownerProfileId, workspaceId }),
-      ).subscribe({
-        next: setSnapshot,
-        error: () => setSnapshot({ ...EMPTY_SNAPSHOT, ready: true }),
+    Promise.resolve()
+      .then(() => {
+        if (!active) return;
+        subscription = liveQuery(() =>
+          readManagerOfflineData({ ownerProfileId, workspaceId }),
+        ).subscribe({
+          next: (snapshot) => {
+            if (active) setState({ scope, snapshot });
+          },
+          error: () => {
+            if (active)
+              setState({ scope, snapshot: { ...EMPTY_SNAPSHOT, ready: true } });
+          },
+        });
+      })
+      .catch(() => {
+        if (active)
+          setState({ scope, snapshot: { ...EMPTY_SNAPSHOT, ready: true } });
       });
-    } catch {
-      setSnapshot({ ...EMPTY_SNAPSHOT, ready: true });
-    }
-
-    return () => subscription?.unsubscribe();
-  }, [ownerProfileId, workspaceId]);
-
-  const value = useMemo(() => snapshot, [snapshot]);
+    return () => {
+      active = false;
+      subscription?.unsubscribe();
+    };
+  }, [ownerProfileId, workspaceId, scope]);
+  const value = !workspaceId
+    ? { ...EMPTY_SNAPSHOT, ready: true }
+    : state.scope === scope
+      ? state.snapshot
+      : EMPTY_SNAPSHOT;
 
   return (
     <ManagerOfflineDataContext.Provider value={value}>

@@ -1,375 +1,257 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  BadgeCheck,
-  Building2,
-  ClipboardList,
-  CreditCard,
-  FileCheck2,
-  //Landmark,
-  ReceiptText,
-  ShieldCheck,
-  Users,
-  WalletCards,
-  Wrench,
+  ArrowUpRight,
+  Check,
+  FolderPlus,
+  ListChecks,
+  Send,
 } from "lucide-react";
-import { Manager3DShowcase } from "@/components/manager/manager-3d-showcase";
-import { BusinessSubscriptionPricing } from "@/components/subscription/business-subscription-pricing";
-import { LandingHeaderLogin } from "@/components/landing/landing-header-login";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { MarketingHeader } from "@/components/marketing/marketing-header";
 import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  MarketingFooter,
+  MarketingSupportStyle,
+} from "@/components/marketing/marketing-shell";
+import { ManagerStatementSample } from "@/components/marketing/manager-statement-sample";
+import {
+  BUSINESS_SUBSCRIPTION_ANNUAL_SAVING_NAIRA,
+  BUSINESS_SUBSCRIPTION_PRICES,
+  BUSINESS_SUBSCRIPTION_TRIAL_MONTHS,
+} from "@/constants/business-subscription";
+import styles from "@/components/marketing/marketing.module.css";
 
-const painPoints = [
-  "Landlord records spread across different files",
-  "Rent payments not tied clearly to tenants",
-  "Manual commission and remittance calculations",
-  "Difficulty knowing what each landlord is owed",
-  "Maintenance requests handled informally",
-  "Staff access with little accountability",
-];
-
-const modules = [
-  {
-    title: "Landlord Client Records",
-    description:
-      "Keep each landlord, property, payout detail, and management instruction in one organised workspace.",
-    icon: Building2,
+const title =
+  "Property Management Software for Landlord Reporting | BOPA Manager";
+const description =
+  "Track rent collected, management fees, expenses and remittances for every landlord. Explore BOPA Manager, view a fictional statement sample and start with two months free.";
+export const metadata: Metadata = {
+  title: { absolute: title },
+  description,
+  alternates: { canonical: "https://boldverseproperty.com/managers" },
+  openGraph: {
+    title,
+    description,
+    url: "https://boldverseproperty.com/managers",
+    type: "website",
   },
-  {
-    title: "Properties, Units & Tenants",
-    description:
-      "Track managed properties, units, tenant records, rent amount, balance, due dates, and occupancy status.",
-    icon: Users,
-  },
-  {
-    title: "Rent Collection Tracking",
-    description:
-      "Record manual rent payments or send verified online payment links with clear payment history.",
-    icon: CreditCard,
-  },
-  {
-    title: "Commission & Landlord Share",
-    description:
-      "BOPA calculates management fee, landlord net amount, and remittance balance from the rent records.",
-    icon: WalletCards,
-  },
-  {
-    title: "Receipts & Statements",
-    description:
-      "Generate rent receipts, landlord statements, and remittance summaries with your manager company name.",
-    icon: ReceiptText,
-  },
-  {
-    title: "Maintenance Tracking",
-    description:
-      "Track reported repairs, estimated cost, actual cost, vendor details, and resolution status.",
-    icon: Wrench,
-  },
-  {
-    title: "Staff Roles",
-    description:
-      "Give managers, accountants, property officers, and maintenance officers controlled access.",
-    icon: ShieldCheck,
-  },
-  {
-    title: "Reports & Accountability",
-    description:
-      "Review payment records, landlord balances, staff actions, and operational activity more clearly.",
-    icon: ClipboardList,
-  },
-];
-
+  twitter: { card: "summary", title, description },
+};
+const contact = "/contact?workspace=manager";
+const money = (amount: number) =>
+  new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    maximumFractionDigits: 0,
+  }).format(amount);
 const workflow = [
-  "Create manager company",
-  "Add landlord clients",
-  "Add properties and units",
-  "Add tenants and rent balances",
-  "Track rent collection",
-  "Send receipts and reports",
-];
-
-const outcomes = [
   {
-    title: "Clear landlord balances",
+    number: "01",
+    title: "Start with one landlord",
     description:
-      "Know what was collected, what your company earned, and what each landlord should receive.",
+      "Add their property, units and tenants. Keep the ownership clear from the beginning.",
+    icon: FolderPlus,
   },
   {
-    title: "Cleaner tenant records",
+    number: "02",
+    title: "Keep the money trail",
     description:
-      "Keep tenant details, rent amount, payment status, and due dates in one organised place.",
+      "Record rent received, your agreed fee, paid repairs and money sent to the landlord.",
+    icon: ListChecks,
   },
   {
-    title: "Better staff control",
+    number: "03",
+    title: "Close the period clearly",
     description:
-      "Give each staff member the right access without exposing sensitive settings.",
-  },
-  {
-    title: "More professional reporting",
-    description:
-      "Send receipts, statements, and remittance summaries that look clean and trustworthy.",
+      "Review the figures, prepare a statement and give your landlord an account they can follow.",
+    icon: Send,
   },
 ];
 
 export default function ManagersLandingPage() {
   return (
-    <main className="min-h-screen bg-background">
-      <section className="mx-auto flex max-w-7xl flex-col px-4 py-8 md:px-8 lg:py-10">
-        <header className="flex items-center justify-between gap-4">
-          <Link href="/" className="flex min-w-0 items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-2xl font-extrabold tracking-tight text-white shadow-soft">
-              B
-            </div>
-
-            <div className="min-w-0">
-              <p className="truncate text-lg font-extrabold tracking-tight text-text-strong">
-                Boldverse Property
-              </p>
-              <p className="truncate text-xs font-semibold text-text-muted">
-                Property Manager Workspace
-              </p>
-            </div>
-          </Link>
-
-          <div className="flex shrink-0 items-center">
-            <LandingHeaderLogin />
-          </div>
-        </header>
-
-        <div className="py-12 lg:py-16">
-          <Manager3DShowcase />
-        </div>
-
-        <section className="rounded-4xl bg-surface px-5 py-8 shadow-card md:px-8 lg:px-10">
-          <div className="max-w-3xl">
-            <Badge tone="primary">For structured property managers</Badge>
-
-            <h1 className="mt-4 text-3xl font-black tracking-tight text-text-strong md:text-5xl">
-              Manage landlords, tenants, rent collection, and remittances in one
-              clean workspace.
-            </h1>
-
-            <p className="mt-5 text-base leading-8 text-text-muted md:text-lg">
-              BOPA Manager helps property management firms organise landlord
-              clients, properties, tenants, rent payments, receipts,
-              maintenance, staff access, and landlord reporting without relying
-              on scattered spreadsheets and WhatsApp messages.
+    <div className={styles.page} data-bopa-marketing="manager">
+      <MarketingSupportStyle />
+      <MarketingHeader manager />
+      <main>
+        <section className={`${styles.container} ${styles.managerHero}`}>
+          <div className={styles.managerHeroCopy}>
+            <p className={styles.eyebrow}>
+              <span />
+              BOPA FOR PROPERTY MANAGERS
             </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/manager/register">
-                <Button type="button" fullWidth>
-                  Create Manager Account
-                  <ArrowRight aria-hidden="true" size={17} strokeWidth={2.6} />
-                </Button>
+            <h1>Know exactly how much you owe every landlord.</h1>
+            <p className={styles.heroDescription}>
+              Track rent collected, calculate your management fees, record
+              expenses and remittances, and send each landlord a clear statement
+              from one place.
+            </p>
+            <div className={styles.heroButtons}>
+              <Link className={styles.primaryButton} href={contact}>
+                Start 2 months free
+                <ArrowRight size={18} aria-hidden="true" />
               </Link>
-
-              <Link href="/contact">
-                <Button type="button" variant="secondary" fullWidth>
-                  Book a Demo
-                </Button>
-              </Link>
+              <a className={styles.secondaryButton} href="#sample-statement">
+                View sample landlord statement
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
             </div>
+            <p className={styles.heroFootnote}>
+              No payment to begin.<span aria-hidden="true">·</span>
+              <Link href={contact}>
+                Book a Demo
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </Link>
+            </p>
+          </div>
+          <ManagerStatementSample />
+        </section>
+        <section
+          className={styles.managerValueBand}
+          aria-label="Clearer landlord reporting"
+        >
+          <div className={styles.container}>
+            <p>
+              From rent received
+              <br />
+              <strong>to an answer you can explain.</strong>
+            </p>
+            <ul>
+              <li>
+                <Check size={18} aria-hidden="true" />
+                Collections tied to each landlord
+              </li>
+              <li>
+                <Check size={18} aria-hidden="true" />
+                Agreed fees kept in view
+              </li>
+              <li>
+                <Check size={18} aria-hidden="true" />
+                Remittances with a clear trail
+              </li>
+            </ul>
           </div>
         </section>
-
-        <BusinessSubscriptionPricing signupHref="/manager/register" />
-
-        <section className="mt-8 rounded-4xl bg-surface px-5 py-8 shadow-card md:px-8 lg:px-10">
-          <div className="max-w-3xl">
-            <Badge tone="primary">Operational problems</Badge>
-
-            <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-text-strong md:text-3xl">
-              The problems BOPA Manager helps reduce.
+        <section className={`${styles.container} ${styles.section}`}>
+          <div className={styles.sectionHeading}>
+            <p className={styles.eyebrow}>A PRACTICAL PLACE TO START</p>
+            <h2>
+              Your first landlord.
+              <br />
+              One complete picture.
             </h2>
-
-            <p className="mt-4 text-base leading-8 text-text-muted md:text-lg">
-              Structured property managers deal with many landlords, tenants,
-              properties, payments, repairs, and reports. BOPA makes the records
-              clearer and easier to control.
+            <p>
+              You do not need to organise your entire portfolio in a day. Start
+              with one landlord and build a reliable routine.
             </p>
           </div>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {painPoints.map((point) => (
-              <div
-                key={point}
-                className="rounded-card border border-border-soft bg-background p-5"
-              >
-                <div className="mb-4 flex size-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-                  <BadgeCheck aria-hidden="true" size={22} strokeWidth={2.6} />
+          <div className={styles.workflow}>
+            {workflow.map((step) => (
+              <article key={step.number}>
+                <div className={styles.workflowTop}>
+                  <span>{step.number}</span>
+                  <step.icon size={24} aria-hidden="true" />
                 </div>
-
-                <p className="font-black text-text-strong">{point}</p>
-              </div>
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </article>
             ))}
           </div>
         </section>
-
-        <section className="mt-8">
-          <div className="max-w-3xl">
-            <Badge tone="primary">Manager modules</Badge>
-
-            <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-text-strong md:text-3xl">
-              What BOPA does for your property management company.
-            </h2>
-
-            <p className="mt-4 text-base leading-8 text-text-muted md:text-lg">
-              BOPA Manager gives your team a cleaner way to manage landlords,
-              tenants, rent payments, maintenance, receipts, statements, and
-              staff roles.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {modules.map((module) => {
-              const Icon = module.icon;
-
-              return (
-                <Card key={module.title}>
-                  <CardHeader>
-                    <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-                      <Icon aria-hidden="true" size={24} strokeWidth={2.6} />
-                    </div>
-
-                    <CardTitle>{module.title}</CardTitle>
-                    <CardDescription>{module.description}</CardDescription>
-                  </CardHeader>
-                </Card>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="mt-8 rounded-4xl bg-surface px-5 py-8 shadow-card md:px-8 lg:px-10">
-          <div className="max-w-3xl">
-            <Badge tone="primary">Workflow</Badge>
-
-            <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-text-strong md:text-3xl">
-              From landlord onboarding to remittance reporting.
-            </h2>
-
-            <p className="mt-4 text-base leading-8 text-text-muted md:text-lg">
-              BOPA follows the real property management workflow from landlord
-              records to tenants, payments, receipts, maintenance, and reports.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-3 xl:grid-cols-6">
-            {workflow.map((step, index) => (
-              <div
-                key={step}
-                className="rounded-card border border-border-soft bg-background p-5"
-              >
-                <div className="mb-4 flex size-10 items-center justify-center rounded-2xl bg-primary text-sm font-black text-white">
-                  {index + 1}
-                </div>
-
-                <p className="text-sm font-black leading-6 text-text-strong">
-                  {step}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {outcomes.map((outcome) => (
-            <div
-              key={outcome.title}
-              className="rounded-card border border-border-soft bg-white p-5 shadow-soft"
-            >
-              <div className="mb-4 flex size-11 items-center justify-center rounded-2xl bg-success/15 text-success">
-                <FileCheck2 aria-hidden="true" size={22} strokeWidth={2.6} />
-              </div>
-
-              <h3 className="text-lg font-black text-text-strong">
-                {outcome.title}
-              </h3>
-
-              <p className="mt-2 text-sm font-semibold leading-6 text-text-muted">
-                {outcome.description}
-              </p>
-            </div>
-          ))}
-        </section>
-
-        <section className="mt-8 rounded-4xl bg-primary px-5 py-10 text-white shadow-card md:px-8 lg:px-10">
-          <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
+        <section className={`${styles.container} ${styles.teamSection}`}>
+          <div
+            className={styles.teamVisual}
+            aria-label="Illustrative team access"
+          >
+            <span className={styles.visualLabel}>ONE COMPANY WORKSPACE</span>
             <div>
-              <h2 className="text-3xl font-black tracking-tight md:text-4xl">
-                Ready to manage properties with cleaner records?
-              </h2>
-
-              <p className="mt-4 max-w-3xl text-base font-semibold leading-8 text-white/80">
-                Create a BOPA Manager account and start organising landlord
-                clients, rent payments, remittances, receipts, maintenance, and
-                staff roles from one workspace.
+              <span className={styles.avatar}>PM</span>
+              <p>
+                <strong>Property manager</strong>
+                <small>Landlords, properties and reporting</small>
               </p>
+              <Check size={16} aria-hidden="true" />
             </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <Link href="/manager/register">
-                <Button type="button" variant="secondary" fullWidth>
-                  Create Manager Account
-                  <ArrowRight aria-hidden="true" size={17} strokeWidth={2.6} />
-                </Button>
-              </Link>
-
-              <Link href="/contact">
-                <Button type="button" variant="secondary" fullWidth>
-                  Book a Demo
-                </Button>
-              </Link>
+            <div>
+              <span className={`${styles.avatar} ${styles.avatarTeal}`}>
+                AC
+              </span>
+              <p>
+                <strong>Accountant</strong>
+                <small>Payment and remittance records</small>
+              </p>
+              <Check size={16} aria-hidden="true" />
             </div>
+            <p className={styles.teamCaption}>
+              Illustrative roles · Controlled staff access
+            </p>
+          </div>
+          <div className={styles.teamCopy}>
+            <p className={styles.eyebrow}>BUILT FOR YOUR DAILY WORK</p>
+            <h2>
+              Keep the records together.
+              <br />
+              Keep your team accountable.
+            </h2>
+            <p>
+              Give your team a shared place for landlord instructions, tenant
+              records, repair updates and payment history—with access suited to
+              each person’s role.
+            </p>
+            <Link className={styles.textLink} href={contact}>
+              See how BOPA fits your company
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
           </div>
         </section>
-
-        <footer className="mt-16 border-t border-border-soft pt-8 pb-4">
-          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-            <p className="text-sm text-text-muted">
-              © {new Date().getFullYear()} Boldverse Services. All rights
-              reserved.
+        <section
+          className={`${styles.container} ${styles.pricingSection}`}
+          aria-labelledby="manager-pricing"
+        >
+          <div>
+            <p className={styles.eyebrow}>STRAIGHTFORWARD COMPANY PRICING</p>
+            <h2 id="manager-pricing">
+              Start with {BUSINESS_SUBSCRIPTION_TRIAL_MONTHS} months free.
+            </h2>
+            <p>
+              Try the company workspace before choosing monthly or yearly
+              billing. One subscription covers the owner and authorised staff.
             </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-5 text-sm text-text-muted sm:justify-end">
-              <Link
-                href="/"
-                className="transition-colors hover:text-text-strong"
-              >
-                Home
-              </Link>
-
-              <Link
-                href="/developers"
-                className="transition-colors hover:text-text-strong"
-              >
-                Developers
-              </Link>
-
-              <Link
-                href="/privacy"
-                className="transition-colors hover:text-text-strong"
-              >
-                Privacy Policy
-              </Link>
-
-              <Link
-                href="/terms"
-                className="transition-colors hover:text-text-strong"
-              >
-                Terms & Conditions
-              </Link>
-            </div>
+            <Link className={styles.primaryButton} href={contact}>
+              Start 2 months free
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
           </div>
-        </footer>
-      </section>
-    </main>
+          <div className={styles.priceOptions}>
+            <article>
+              <span>Monthly</span>
+              <p>
+                <strong>
+                  {money(BUSINESS_SUBSCRIPTION_PRICES.monthly.amountNaira)}
+                </strong>
+                <small>/ month</small>
+              </p>
+              <span>After your free period</span>
+            </article>
+            <article>
+              <span>
+                Yearly{" "}
+                <em>
+                  Save {money(BUSINESS_SUBSCRIPTION_ANNUAL_SAVING_NAIRA)} a year
+                </em>
+              </span>
+              <p>
+                <strong>
+                  {money(BUSINESS_SUBSCRIPTION_PRICES.annual.amountNaira)}
+                </strong>
+                <small>/ year</small>
+              </p>
+              <span>After your free period</span>
+            </article>
+          </div>
+        </section>
+      </main>
+      <MarketingFooter />
+    </div>
   );
 }

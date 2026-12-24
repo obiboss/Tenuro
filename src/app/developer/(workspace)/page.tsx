@@ -23,9 +23,7 @@ import {
 import { createSupabaseAdminClient } from "@/server/supabase/admin";
 
 type DeveloperDashboardPageProps = {
-  searchParams?:
-    | Promise<Record<string, string | string[] | undefined>>
-    | Record<string, string | string[] | undefined>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 type PayoutDashboardState = "missing" | "unverified" | "verified" | "failed";

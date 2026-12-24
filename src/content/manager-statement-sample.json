@@ -1,0 +1,14 @@
+{
+  "company": "Example Property Partners",
+  "landlord": "Example Landlord",
+  "property": "Sample Court, Lagos",
+  "period": "January 2026",
+  "opening": 120000,
+  "rentCollected": 900000,
+  "managementFees": 90000,
+  "paidRepairs": 60000,
+  "completedRemittances": 500000,
+  "closing": 370000,
+  "tenantArrears": 300000,
+  "deposits": 100000
+}
