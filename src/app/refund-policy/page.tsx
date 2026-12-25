@@ -21,7 +21,7 @@ const bulletItems = {
     "The ₦5,000 BOPA portion is non-refundable once the onboarding process is complete",
   ],
   subscription: [
-    "Property manager and real estate developer subscriptions renew automatically at ₦70,000 monthly or ₦600,000 yearly after the two-month free period",
+    "Paid company subscriptions renew automatically at the selected billing interval only after the owner chooses a plan and completes the first payment.",
     "Cancellation within 7 days of payment with no premium features used: full refund",
     "Cancellation within 7 days of payment with premium features used: no refund",
     "Cancellation after 7 days: no refund, access continues until the end of the subscription period",
