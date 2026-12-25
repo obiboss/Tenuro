@@ -1037,30 +1037,22 @@
   line-height: 1.9;
   margin: 13px 0 26px;
 }
-.productBody .textLink {
+.productBody .workspaceButton {
   margin-top: auto;
-  font-size: 14px;
-}
-.homeClosing {
-  display: flex;
-  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
   justify-content: space-between;
-  gap: 40px;
-  padding: 40px 0 75px;
+  gap: 8px;
+  font-size: 14px;
+  white-space: nowrap;
 }
-.homeClosing h2 {
-  font-size: 32px;
-  max-width: 590px;
-}
-.homeClosing p {
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.9;
-  max-width: 500px;
-  margin: 17px 0 0;
-}
-.homeClosing .primaryButton {
+.workspaceButton svg {
   flex-shrink: 0;
+}
+.workspaceButton:focus-visible {
+  outline: 3px solid #122b40;
+  outline-offset: 3px;
 }
 .footer {
   background: #f4f6f6;
@@ -1571,30 +1563,14 @@
     line-height: 1.85;
     margin: 11px 0 19px;
   }
-  .productBody .textLink {
+  .productBody .workspaceButton {
     font-size: 14px;
     line-height: 1.7;
     gap: 7px;
   }
-  .productBody .textLink svg {
+  .productBody .workspaceButton svg {
     flex-shrink: 0;
     width: 13px;
-  }
-  .homeClosing {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 25px;
-    padding: 0 0 53px;
-  }
-  .homeClosing h2 {
-    font-size: 29px;
-  }
-  .homeClosing p {
-    font-size: 15px;
-    margin-top: 14px;
-  }
-  .homeClosing .primaryButton {
-    align-self: flex-start;
   }
   .footer {
     padding: 34px 20px 20px;
@@ -1784,7 +1760,7 @@
   .productBody > p {
     font-size: 15px;
   }
-  .productBody .textLink {
+  .productBody .workspaceButton {
     font-size: 14px;
   }
   .pricingSection .eyebrow {

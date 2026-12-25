@@ -10,7 +10,6 @@ import {
   Landmark,
   ReceiptText,
   ShieldCheck,
-  Users,
 } from "lucide-react";
 import { MarketingHeader } from "@/components/marketing/marketing-header";
 import {
@@ -89,7 +88,7 @@ const products = [
     id: "landlords",
     title: "Landlords",
     description:
-      "Keep tenants, rent payments, receipts and tenancy agreements connected to your properties.",
+      "Keep ongoing tenant, rent payment, receipt and tenancy agreement records connected to your properties.",
     href: "/register",
     cta: "Create a landlord account",
     icon: House,
@@ -232,7 +231,10 @@ export default function HomePage() {
                   <div className={styles.productBody}>
                     <h3>{product.title}</h3>
                     <p>{product.description}</p>
-                    <Link className={styles.textLink} href={product.href}>
+                    <Link
+                      className={`${styles.primaryButton} ${styles.workspaceButton}`}
+                      href={product.href}
+                    >
                       {product.cta}
                       <ArrowRight size={16} aria-hidden="true" />
                     </Link>
@@ -241,26 +243,6 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-        </section>
-        <section className={`${styles.container} ${styles.homeClosing}`}>
-          <div>
-            <p className={styles.eyebrow}>
-              <Users size={14} aria-hidden="true" />
-              WHEN YOU ARE READY FOR MORE
-            </p>
-            <h2>
-              One document today.
-              <br />A workspace for the everyday.
-            </h2>
-            <p>
-              Use a free tool for the task in front of you. Create an account
-              when you are ready to manage your ongoing property records.
-            </p>
-          </div>
-          <Link className={styles.primaryButton} href="/register">
-            Create a landlord account
-            <ArrowRight size={18} aria-hidden="true" />
-          </Link>
         </section>
       </main>
       <MarketingFooter />
