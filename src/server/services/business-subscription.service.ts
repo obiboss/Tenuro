@@ -457,7 +457,8 @@ export async function getBusinessSubscriptionPageData(params: {
     try {
       getBusinessSubscriptionPlan({workspaceType: "manager", billingInterval: "monthly", managerPlanTier: "starter"});
       await assertManagerStarterReady();
-      starterAvailable = unitCount !== null && unitCount <= MANAGER_STARTER_PLAN.unitLimit;
+      starterAvailable = process.env.BOPA_MANAGER_STARTER_CHECKOUT_ENABLED === "true" &&
+        unitCount !== null && unitCount <= MANAGER_STARTER_PLAN.unitLimit;
     } catch { /* Checkout fails closed while Starter is not configured. */ }
     managerPlan = {tier: managerSubscriptionTier(subscription.metadata), unitCount, starterAvailable};
   }
@@ -543,6 +544,8 @@ export async function initializeBusinessSubscriptionCheckout(params: {
     managerPlanTier: params.managerPlanTier,
   });
   if (plan.managerPlanTier === "starter") {
+    if (process.env.BOPA_MANAGER_STARTER_CHECKOUT_ENABLED !== "true")
+      throw new AppError("MANAGER_STARTER_CHECKOUT_DISABLED", "Starter checkout is not available yet. Premium remains available.", 503);
     if (subscription.status === "trialing" && businessSubscriptionHasAccess(subscription))
       throw new AppError("MANAGER_TRIAL_STILL_ACTIVE", "Your free period is still active. Choose a paid plan when it ends.", 400);
     await assertManagerStarterUnitCount(context.workspaceId);

@@ -34,10 +34,48 @@ const cache=new Map();function load(file){const full=path.resolve(file);if(cache
   if(name.startsWith('@/'))return load('src/'+name.slice(2)+'.ts');if(name.startsWith('.'))return load(path.resolve(path.dirname(full),name+'.ts'));if(name==='node:crypto')return crypto;if(name==='zod')return zod;throw Error('Unmocked module '+name);
  };vm.runInThisContext('(function(require,module,exports){'+source+'\n})',{filename:full})(requireLocal,loaded,loaded.exports);return loaded.exports;
 }
-const env={PAYSTACK_MANAGER_STARTER_MONTHLY_PLAN_CODE:'PLN_QA_STARTER',PAYSTACK_MANAGER_MONTHLY_PLAN_CODE:'PLN_QA_MANAGER_MONTH',PAYSTACK_MANAGER_ANNUAL_PLAN_CODE:'PLN_QA_MANAGER_YEAR',PAYSTACK_DEVELOPER_MONTHLY_PLAN_CODE:'PLN_QA_DEVELOPER_MONTH',PAYSTACK_DEVELOPER_ANNUAL_PLAN_CODE:'PLN_QA_DEVELOPER_YEAR',NEXT_PUBLIC_APP_URL:'http://localhost:3150'};
+const env={BOPA_MANAGER_STARTER_CHECKOUT_ENABLED:'true',PAYSTACK_MANAGER_STARTER_MONTHLY_PLAN_CODE:'PLN_QA_STARTER',PAYSTACK_MANAGER_MONTHLY_PLAN_CODE:'PLN_QA_MANAGER_MONTH',PAYSTACK_MANAGER_ANNUAL_PLAN_CODE:'PLN_QA_MANAGER_YEAR',PAYSTACK_DEVELOPER_MONTHLY_PLAN_CODE:'PLN_QA_DEVELOPER_MONTH',PAYSTACK_DEVELOPER_ANNUAL_PLAN_CODE:'PLN_QA_DEVELOPER_YEAR',NEXT_PUBLIC_APP_URL:'http://localhost:3150'};
 for(const [k,v]of Object.entries(env))process.env[k]=v;
 (async()=>{
  reset();const service=load('src/server/services/business-subscription.service.ts'),helper=load('src/server/services/manager-subscription-plan.service.ts'),{managerSubscriptionTier}=load('src/constants/manager-subscription.ts'),{businessSubscriptionCheckoutSchema:schema}=load('src/server/validators/subscription.schema.ts');
+ if (process.argv.includes('--starter-rollout-gate')) {
+  const input={profileId:'owner',workspaceType:'manager',billingInterval:'monthly',managerPlanTier:'starter',billingEmail:'owner@invalid.example'};
+  for (const flag of [undefined,'false','TRUE',' true','1']) {
+   if(flag===undefined)delete process.env.BOPA_MANAGER_STARTER_CHECKOUT_ENABLED;
+   else process.env.BOPA_MANAGER_STARTER_CHECKOUT_ENABLED=flag;
+   reset();
+   const page=await service.getBusinessSubscriptionPageData({profileId:'owner',workspaceType:'manager',profileEmail:input.billingEmail});
+   assert.equal(page.managerPlan.starterAvailable,false);
+   await assert.rejects(service.initializeBusinessSubscriptionCheckout(input),e=>e.code==='MANAGER_STARTER_CHECKOUT_DISABLED');
+   assert.equal(state.pending,null);assert.ok(!calls.some(c=>c[0].startsWith('provider')||c[0]==='create-payment'));
+  }
+  process.env.BOPA_MANAGER_STARTER_CHECKOUT_ENABLED='false';
+  for(const workspaceType of ['manager','developer'])for(const billingInterval of ['monthly','annual']) {
+   reset();if(workspaceType==='developer')state.sub={...state.sub,workspace_type:'developer',manager_organization_id:null,developer_account_id:'developer-account'};
+   await service.initializeBusinessSubscriptionCheckout({...input,workspaceType,billingInterval,managerPlanTier:workspaceType==='manager'?'premium':undefined});
+   assert.equal(state.pending.expected_amount_kobo,billingInterval==='annual'?60000000:7000000);
+   assert.equal(calls.filter(c=>c[0]==='provider-initialize').length,1);
+  }
+  for(const via of ['callback','webhook']) {
+   process.env.BOPA_MANAGER_STARTER_CHECKOUT_ENABLED='true';reset();
+   assert.equal((await service.getBusinessSubscriptionPageData({profileId:'owner',workspaceType:'manager',profileEmail:input.billingEmail})).managerPlan.starterAvailable,true);
+   await service.initializeBusinessSubscriptionCheckout(input);
+   state.verifiedTransaction={id:101,reference:state.pending.payment_reference,amount:2000000,currency:'NGN',status:'success',plan:'PLN_QA_STARTER',paid_at:new Date().toISOString(),customer:{customer_code:'CUS_QA'},metadata:structuredClone(state.pending.metadata)};
+   process.env.BOPA_MANAGER_STARTER_CHECKOUT_ENABLED='false';
+   if(via==='callback')await service.verifyBusinessSubscriptionPayment({profileId:'owner',workspaceType:'manager',paymentReference:state.pending.payment_reference});
+   else {
+    const hook=load('src/server/services/business-subscription-webhook.service.ts');
+    assert.equal((await hook.processBusinessSubscriptionPaystackWebhook(JSON.stringify({event:'charge.success',data:{reference:state.pending.payment_reference,metadata:state.pending.metadata}}))).status,'processed');
+   }
+   assert.equal(state.sub.status,'active');assert.equal(state.pending.status,'paid');
+   assert.ok(calls.some(c=>c[0]==='rpc'&&c[1]==='activate_manager_plan_payment'));
+   state.sub={...state.sub,paystack_plan_code:'PLN_QA_STARTER',paystack_subscription_code:'SUB_QA',paystack_customer_code:'CUS_QA'};
+   await service.recordRecurringBusinessSubscriptionPayment({subscription:state.sub,plan:service.getBusinessSubscriptionPlan({workspaceType:'manager',billingInterval:'monthly',managerPlanTier:'starter'}),transaction:{...state.verifiedTransaction,reference:'QA-RENEWAL'}});
+   assert.ok(calls.some(c=>c[0]==='rpc'&&c[1]==='record_manager_plan_renewal'));
+  }
+  console.log('PASS: targeted Starter opt-in: configured synthetic plan with flag absent/false/non-exact values rejects direct checkout and hides availability, zero provider calls/payment rows; exact true enables eligible new checkout; Manager Premium and Developer monthly/annual unchanged; flag=false preserves actual callback, webhook service routing and recurring entitlement processing. Provider/database transport mocked; no real provider call.');
+  return;
+ }
  for(const value of [null,undefined,[],"legacy",42])assert.equal(managerSubscriptionTier(value),null);assert.equal(managerSubscriptionTier({}),null);assert.equal(managerSubscriptionTier({manager_plan_tier:'starter'}),null);
  assert.equal(service.getBusinessSubscriptionPlan({workspaceType:'manager',billingInterval:'monthly',managerPlanTier:'starter'}).amountKobo,2000000);
  assert.equal(service.getBusinessSubscriptionPlan({workspaceType:'manager',billingInterval:'monthly'}).amountKobo,7000000);

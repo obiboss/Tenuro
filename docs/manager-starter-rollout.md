@@ -21,6 +21,8 @@ The existing `create_business_subscription_trial` database trigger starts a two-
 
 ## Server and database guarantees
 
+New Starter checkout is off by default, independently of plan configuration. The server requires `BOPA_MANAGER_STARTER_CHECKOUT_ENABLED` to equal exactly `true`; absent, false or other values reject new Starter checkout before provider calls or payment-row creation and keep it unavailable in the subscription UI. This switch does not gate existing payment callbacks, webhooks, renewals, Premium or Developer checkout. Keep it absent or false for the coming-soon release; enabling paid Starter needs separate approval after verification.
+
 The server resolves plan prices and provider codes; form values cannot supply an amount. The new code requires a distinct `PAYSTACK_MANAGER_STARTER_MONTHLY_PLAN_CODE`. It rejects code collisions with all existing Manager/Developer monthly/yearly codes, Starter yearly requests and Developer Starter requests. Before a tiered checkout starts it fetches the configured provider plan and checks code, amount, NGN and monthly/annually interval. Missing readiness/count/config or mismatches fail before initialization.
 
 The prepared migration `supabase/migrations/20261225000000_manager_starter_plan.sql` adds no columns, changes no existing row and alters no RLS/auth policy. It installs:
