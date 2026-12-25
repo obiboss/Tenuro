@@ -31,10 +31,14 @@ import {
   disablePaystackSubscription,
   getPaystackSubscriptionManageLink,
   initializePaystackSubscriptionTransaction,
+  getPaystackBusinessSubscriptionPlan,
   verifyPaystackTransaction,
   type PaystackVerifiedTransaction,
 } from "@/server/services/paystack.service";
 import { createSupabaseAdminClient } from "@/server/supabase/admin";
+
+import { MANAGER_STARTER_PLAN, managerSubscriptionTier, type ManagerPlanTier } from "@/constants/manager-subscription";
+import { assertManagerStarterReady, assertManagerStarterUnitCount, getManagerSubscriptionUnitCount } from "@/server/services/manager-subscription-plan.service";
 
 type BusinessWorkspaceContext = {
   workspaceType: BusinessWorkspaceType;
@@ -50,7 +54,10 @@ type BusinessSubscriptionPlan = {
   billingInterval: BusinessBillingInterval;
   amountKobo: number;
   planCode: string;
+  managerPlanTier?: ManagerPlanTier;
 };
+
+const STARTER_PLAN_ENV = "PAYSTACK_MANAGER_STARTER_MONTHLY_PLAN_CODE";
 
 const PLAN_CODE_ENV: Record<
   BusinessWorkspaceType,
@@ -146,8 +153,12 @@ function createPaymentReference() {
 export function getBusinessSubscriptionPlan(params: {
   workspaceType: BusinessWorkspaceType;
   billingInterval: BusinessBillingInterval;
+  managerPlanTier?: ManagerPlanTier;
 }): BusinessSubscriptionPlan {
-  const envName = PLAN_CODE_ENV[params.workspaceType][params.billingInterval];
+  const starter = params.managerPlanTier === "starter";
+  if (starter && (params.workspaceType !== "manager" || params.billingInterval !== "monthly"))
+    throw new AppError("MANAGER_STARTER_INTERVAL", "Starter is available monthly for Manager companies only.", 400);
+  const envName = starter ? STARTER_PLAN_ENV : PLAN_CODE_ENV[params.workspaceType][params.billingInterval];
   const planCode = process.env[envName]?.trim();
 
   if (!planCode) {
@@ -158,11 +169,8 @@ export function getBusinessSubscriptionPlan(params: {
     );
   }
 
-  const configuredMatches = Object.values(PLAN_CODE_ENV).flatMap((intervals) =>
-    Object.values(intervals).filter(
-      (name) => process.env[name]?.trim() === planCode,
-    ),
-  );
+  const configuredNames = [...Object.values(PLAN_CODE_ENV).flatMap(Object.values), STARTER_PLAN_ENV];
+  const configuredMatches = configuredNames.filter(name => process.env[name]?.trim() === planCode);
 
   if (configuredMatches.length !== 1) {
     throw new AppError(
@@ -175,8 +183,9 @@ export function getBusinessSubscriptionPlan(params: {
   return {
     workspaceType: params.workspaceType,
     billingInterval: params.billingInterval,
-    amountKobo: BUSINESS_SUBSCRIPTION_PRICES[params.billingInterval].amountKobo,
+    amountKobo: starter ? MANAGER_STARTER_PLAN.amountKobo : BUSINESS_SUBSCRIPTION_PRICES[params.billingInterval].amountKobo,
     planCode,
+    ...(params.workspaceType === "manager" ? {managerPlanTier: starter ? "starter" as const : "premium" as const} : {}),
   };
 }
 
@@ -200,10 +209,16 @@ export function findBusinessSubscriptionPlanByCode(
           billingInterval,
           amountKobo: BUSINESS_SUBSCRIPTION_PRICES[billingInterval].amountKobo,
           planCode: configuredCode,
+          ...(workspaceType === "manager" ? {managerPlanTier: "premium" as const} : {}),
         });
       }
     }
   }
+
+  if (process.env[STARTER_PLAN_ENV]?.trim() === planCode) matches.push({
+    workspaceType: "manager", billingInterval: "monthly", amountKobo: MANAGER_STARTER_PLAN.amountKobo,
+    managerPlanTier: "starter", planCode,
+  });
 
   if (matches.length > 1) {
     throw new AppError(
@@ -435,8 +450,20 @@ export async function getBusinessSubscriptionPageData(params: {
     new Date(subscription.trial_expires_at).getTime() - now,
   );
 
+  let managerPlan: {tier: ManagerPlanTier | null; unitCount: number | null; starterAvailable: boolean} | undefined;
+  if (context.workspaceType === "manager") {
+    let unitCount: number | null = null, starterAvailable = false;
+    try { unitCount = await getManagerSubscriptionUnitCount(context.workspaceId); } catch { /* Premium and existing access remain available. */ }
+    try {
+      getBusinessSubscriptionPlan({workspaceType: "manager", billingInterval: "monthly", managerPlanTier: "starter"});
+      await assertManagerStarterReady();
+      starterAvailable = unitCount !== null && unitCount <= MANAGER_STARTER_PLAN.unitLimit;
+    } catch { /* Checkout fails closed while Starter is not configured. */ }
+    managerPlan = {tier: managerSubscriptionTier(subscription.metadata), unitCount, starterAvailable};
+  }
   return {
     subscription,
+    managerPlan,
     businessName: context.businessName,
     isOwner: context.isOwner,
     hasAccess: businessSubscriptionHasAccess(subscription),
@@ -481,6 +508,7 @@ export async function initializeBusinessSubscriptionCheckout(params: {
   workspaceType: BusinessWorkspaceType;
   billingInterval: BusinessBillingInterval;
   billingEmail: string;
+  managerPlanTier?: ManagerPlanTier;
 }) {
   const context = await getBusinessWorkspaceContextForProfile(params);
   assertOwner(context);
@@ -509,17 +537,25 @@ export async function initializeBusinessSubscriptionCheckout(params: {
     );
   }
 
-  if (
-    subscription.status !== "trialing" &&
-    subscription.paystack_subscription_code
-  ) {
-    await disablePreviousPaystackSubscription(subscription);
-  }
-
   const plan = getBusinessSubscriptionPlan({
     workspaceType: context.workspaceType,
     billingInterval: params.billingInterval,
+    managerPlanTier: params.managerPlanTier,
   });
+  if (plan.managerPlanTier === "starter") {
+    if (subscription.status === "trialing" && businessSubscriptionHasAccess(subscription))
+      throw new AppError("MANAGER_TRIAL_STILL_ACTIVE", "Your free period is still active. Choose a paid plan when it ends.", 400);
+    await assertManagerStarterUnitCount(context.workspaceId);
+  }
+  let tieredManagerCheckout = context.workspaceType === "manager" &&
+    (plan.managerPlanTier === "starter" || Boolean(managerSubscriptionTier(subscription.metadata)));
+  if (context.workspaceType === "manager" && !tieredManagerCheckout) {
+    try {
+      getBusinessSubscriptionPlan({workspaceType: "manager", billingInterval: "monthly", managerPlanTier: "starter"});
+      await assertManagerStarterReady();
+      tieredManagerCheckout = true;
+    } catch { /* Legacy Premium checkout remains available before Starter setup. */ }
+  }
   const billingEmail = cleanEmail(params.billingEmail);
 
   if (!billingEmail) {
@@ -528,6 +564,14 @@ export async function initializeBusinessSubscriptionCheckout(params: {
       "Enter a billing email address.",
       400,
     );
+  }
+
+  if (tieredManagerCheckout) {
+    const providerPlan = await getPaystackBusinessSubscriptionPlan(plan.planCode);
+    if (providerPlan.plan_code !== plan.planCode || providerPlan.amount !== plan.amountKobo ||
+        providerPlan.currency !== "NGN" || providerPlan.is_deleted === true ||
+        providerPlan.interval !== (plan.billingInterval === "annual" ? "annually" : "monthly"))
+      throw new AppError("MANAGER_PROVIDER_PLAN_MISMATCH", "The selected plan could not be verified. Please contact support; no payment has been started.", 503);
   }
 
   const recentInitializedPayment = await getLatestBusinessSubscriptionPayment(
@@ -543,6 +587,9 @@ export async function initializeBusinessSubscriptionCheckout(params: {
 
   if (
     recentInitializedPayment?.billing_interval === params.billingInterval &&
+    recentInitializedPayment.paystack_plan_code === plan.planCode &&
+    recentInitializedPayment.expected_amount_kobo === plan.amountKobo &&
+    (!tieredManagerCheckout || managerSubscriptionTier(recentInitializedPayment.metadata) === plan.managerPlanTier) &&
     recentInitializedPayment.authorization_url &&
     recentPaymentAge < 20 * 60 * 1000
   ) {
@@ -563,8 +610,25 @@ export async function initializeBusinessSubscriptionCheckout(params: {
     billing_interval: params.billingInterval,
     expected_amount_kobo: plan.amountKobo,
     paystack_plan_code: plan.planCode,
+    ...(tieredManagerCheckout ? {manager_plan_version: 1, manager_plan_tier: plan.managerPlanTier} : {}),
   };
-  const payment = await createBusinessSubscriptionPayment(supabase, {
+  let payment: BusinessSubscriptionPaymentRow;
+  if (managerSubscriptionTier(metadata)) {
+    const {data, error} = await supabase.rpc("claim_manager_plan_checkout", {
+      p_subscription_id: subscription.id, p_owner_profile_id: context.ownerProfileId,
+      p_reference: paymentReference, p_interval: params.billingInterval,
+      p_plan_code: plan.planCode, p_tier: plan.managerPlanTier, p_metadata: metadata,
+    });
+    const claimed = Array.isArray(data) ? data.length === 1 ? data[0] : null : data;
+    if (error || !claimed || claimed.business_subscription_id !== subscription.id)
+      throw new AppError("MANAGER_CHECKOUT_UNAVAILABLE", "Checkout could not be prepared. Please try again; no payment has been started.", 409);
+    if (claimed.payment_reference !== paymentReference) {
+      if (claimed.authorization_url && claimed.paystack_plan_code === plan.planCode && claimed.expected_amount_kobo === plan.amountKobo && managerSubscriptionTier(claimed.metadata) === plan.managerPlanTier)
+        return {authorizationUrl: claimed.authorization_url, reference: claimed.payment_reference};
+      throw new AppError("MANAGER_CHECKOUT_IN_PROGRESS", "A checkout is already open. Please retry shortly, or wait 20 minutes before changing plans.", 409);
+    }
+    payment = claimed as BusinessSubscriptionPaymentRow;
+  } else payment = await createBusinessSubscriptionPayment(supabase, {
     businessSubscriptionId: subscription.id,
     ownerProfileId: context.ownerProfileId,
     paymentReference,
@@ -573,6 +637,9 @@ export async function initializeBusinessSubscriptionCheckout(params: {
     paystackPlanCode: plan.planCode,
     metadata,
   });
+
+  if (subscription.status !== "trialing" && subscription.paystack_subscription_code)
+    await disablePreviousPaystackSubscription(subscription);
 
   await updateBusinessSubscription(supabase, subscription.id, {
     billing_interval: params.billingInterval,
@@ -690,7 +757,39 @@ export async function activateBusinessSubscriptionPayment(params: {
     return subscription;
   }
 
+  if (params.payment.paystack_plan_code === process.env[STARTER_PLAN_ENV]?.trim() &&
+      managerSubscriptionTier(params.payment.metadata) !== "starter")
+    throw new AppError("MANAGER_STARTER_ENROLLMENT_REQUIRED", "Starter payment details are incomplete. Please contact support.", 400);
+  if (managerSubscriptionTier(subscription.metadata) && !managerSubscriptionTier(params.payment.metadata))
+    throw new AppError("MANAGER_LEGACY_PAYMENT_REVIEW_REQUIRED", "This older checkout needs review before changing your current plan. Please contact support; do not pay again.", 409);
   const paidAt = new Date(params.transaction.paid_at ?? new Date());
+  if (managerSubscriptionTier(params.payment.metadata)) {
+    const tier = managerSubscriptionTier(params.payment.metadata)!;
+    const plan = getBusinessSubscriptionPlan({workspaceType: "manager", billingInterval: params.payment.billing_interval, managerPlanTier: tier});
+    const metadata = toRecord(params.transaction.metadata);
+    if (subscription.workspace_type !== "manager" ||
+        params.payment.owner_profile_id !== subscription.owner_profile_id ||
+        plan.planCode !== params.payment.paystack_plan_code ||
+        plan.amountKobo !== params.payment.expected_amount_kobo ||
+        getPaystackPlanCodeFromValue(params.transaction.plan) !== plan.planCode ||
+        metadata.workspace_id !== subscription.manager_organization_id ||
+        metadata.workspace_type !== "manager" ||
+        metadata.owner_profile_id !== subscription.owner_profile_id ||
+        managerSubscriptionTier(metadata) !== tier ||
+        !params.transaction.paid_at || !Number.isFinite(paidAt.getTime()) || paidAt.getTime() > Date.now() + 5 * 60 * 1000)
+      throw new AppError("MANAGER_SUBSCRIPTION_PAYMENT_MISMATCH", "This payment could not be matched to the selected company plan.", 400);
+    await assertManagerStarterReady();
+    const {data, error} = await supabase.rpc("activate_manager_plan_payment", {
+      p_payment_id: params.payment.id,
+      p_transaction_id: params.transaction.id ?? null,
+      p_paid_at: paidAt.toISOString(),
+      p_verified_payload: toRecord(params.transaction),
+    });
+    const activated = Array.isArray(data) ? data.length === 1 ? data[0] : null : data;
+    if (error || !activated || activated.id !== subscription.id || activated.status !== "active" || managerSubscriptionTier(activated.metadata ?? {}) !== tier)
+      throw new AppError("MANAGER_PLAN_ACTIVATION_FAILED", "Your payment needs review before this plan can be activated. Please contact support; do not pay again.", 409);
+    return activated as BusinessSubscriptionRow;
+  }
   const periodEnd = addBillingPeriod(paidAt, params.payment.billing_interval);
   const verifiedPayload = toRecord(params.transaction);
 
@@ -725,6 +824,9 @@ export async function recordRecurringBusinessSubscriptionPayment(params: {
   transaction: PaystackVerifiedTransaction;
   plan: BusinessSubscriptionPlan;
 }) {
+  if (params.plan.managerPlanTier === "starter" &&
+      managerSubscriptionTier(params.subscription.metadata) !== "starter")
+    throw new AppError("MANAGER_STARTER_ENROLLMENT_REQUIRED", "Starter must be activated from its verified checkout first.", 400);
   if (params.transaction.status !== "success") {
     throw new AppError(
       "SUBSCRIPTION_PAYMENT_NOT_SUCCESSFUL",
@@ -757,6 +859,27 @@ export async function recordRecurringBusinessSubscriptionPayment(params: {
   }
 
   const paidAt = new Date(params.transaction.paid_at ?? new Date());
+  if (managerSubscriptionTier(params.subscription.metadata)) {
+    if (params.plan.managerPlanTier !== managerSubscriptionTier(params.subscription.metadata) ||
+        getPaystackPlanCodeFromValue(params.transaction.plan) !== params.plan.planCode ||
+        !params.transaction.paid_at || !Number.isFinite(paidAt.getTime()) || paidAt.getTime() > Date.now() + 5 * 60 * 1000 ||
+        (params.subscription.last_payment_at && paidAt.getTime() <= new Date(params.subscription.last_payment_at).getTime()))
+      throw new AppError("MANAGER_RENEWAL_PLAN_MISMATCH", "This renewal does not match the company's current plan.", 400);
+    if (!params.subscription.paystack_subscription_code || !params.subscription.paystack_customer_code ||
+        toRecord(params.transaction.customer).customer_code !== params.subscription.paystack_customer_code)
+      throw new AppError("MANAGER_RENEWAL_CUSTOMER_MISMATCH", "This renewal could not be matched to the company's billing account.", 400);
+    const {data, error} = await createSupabaseAdminClient().rpc("record_manager_plan_renewal", {
+      p_subscription_id: params.subscription.id, p_reference: params.transaction.reference,
+      p_transaction_id: params.transaction.id ?? null, p_paid_at: paidAt.toISOString(),
+      p_plan_code: params.plan.planCode, p_interval: params.plan.billingInterval,
+      p_amount: params.plan.amountKobo, p_verified_payload: toRecord(params.transaction),
+    });
+    const renewed = Array.isArray(data) ? data.length === 1 ? data[0] : null : data;
+    if (error || !renewed || renewed.id !== params.subscription.id || renewed.status !== "active" ||
+        managerSubscriptionTier(renewed.metadata ?? {}) !== params.plan.managerPlanTier)
+      throw new AppError("MANAGER_RENEWAL_REVIEW_REQUIRED", "Your renewal needs review. Please contact support; do not pay again.", 409);
+    return renewed as BusinessSubscriptionRow;
+  }
   const periodEnd = addBillingPeriod(paidAt, params.plan.billingInterval);
   const supabase = createSupabaseAdminClient();
 

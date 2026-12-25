@@ -1,4 +1,5 @@
 import "server-only";
+import { managerSubscriptionTier } from "@/constants/manager-subscription";
 
 import crypto from "node:crypto";
 import { isAppError } from "@/server/errors/app-error";
@@ -330,6 +331,10 @@ async function processSubscriptionCreate(data: Record<string, unknown>) {
     throw new Error("Paystack plan does not match the company workspace.");
   }
 
+  if ((plan.managerPlanTier === "starter" || managerSubscriptionTier(subscription.metadata)) &&
+      subscription.paystack_plan_code !== plan.planCode)
+    throw new Error("The notification does not match the company's selected plan.");
+
   return updateBusinessSubscription(
     createSupabaseAdminClient(),
     subscription.id,
@@ -359,6 +364,10 @@ async function processSubscriptionStateEvent(params: {
   }
 
   const commonValues: Record<string, unknown> = {};
+  const providerSubscriptionCode = getSubscriptionCode(params.data);
+  if (managerSubscriptionTier(subscription.metadata) &&
+      (!providerSubscriptionCode || !subscription.paystack_subscription_code || providerSubscriptionCode !== subscription.paystack_subscription_code))
+    throw new Error("The notification belongs to a different billing subscription.");
   const nextPaymentAt = getNextPaymentAt(params.data);
 
   if (nextPaymentAt) {

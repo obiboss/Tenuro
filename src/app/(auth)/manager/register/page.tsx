@@ -1,23 +1,30 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/server/services/auth.service";
+import { getHomePathForRole } from "@/lib/auth-routing";
 import { ManagerRegisterForm } from "@/components/auth/manager-register-form";
+import { ManagerInlineSupport } from "@/components/manager/manager-inline-support";
 import { PageHeader } from "@/components/ui/page-header";
 import { TrustNotice } from "@/components/ui/trust-notice";
 
-export default function PropertyManagerRegisterPage() {
+export default async function PropertyManagerRegisterPage() {
+  const user = await getSessionUser();
+  if (user) redirect(getHomePathForRole(user.role));
   return (
     <>
       <PageHeader
         title="Create BOPA Manager account"
-        description="For property managers who manage rent records, tenants, and remittances for landlords."
+        description="Start two months free for your property management company. No payment required to begin."
       />
 
       <div className="space-y-6">
         <TrustNotice
           title="Built for property managers"
-          description="Know who is owing, who is due soon, what each landlord should receive, and which receipts or statements need to be sent."
+          description="Your two months start when your company is created. Verify your email, then sign in to manage your properties and landlord accounts."
         />
 
         <ManagerRegisterForm />
+        <ManagerInlineSupport />
 
         <p className="text-center text-sm text-text-muted">
           Already have an account?{" "}

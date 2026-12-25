@@ -523,6 +523,16 @@ export async function initializeStandardPaystackTransaction(params: {
   });
 }
 
+export async function getPaystackBusinessSubscriptionPlan(planCode: string) {
+  return paystackRequest<{
+    plan_code: string;
+    amount: number;
+    currency: string;
+    interval: string;
+    is_deleted?: boolean;
+  }>({ path: `/plan/${encodeURIComponent(planCode)}` });
+}
+
 export async function initializePaystackSubscriptionTransaction(params: {
   email: string;
   amountKobo: number;

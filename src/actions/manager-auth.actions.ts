@@ -104,6 +104,7 @@ export async function registerManagerAction(
   let signupEmail: string | null = null;
 
   try {
+    if (await getSessionUser()) return {ok: false, message: "You are already signed in. Open your existing workspace or sign out before creating another account."};
     const parsed = registerManagerSchema.parse({
       fullName: formData.get("fullName"),
       organizationName: formData.get("organizationName"),

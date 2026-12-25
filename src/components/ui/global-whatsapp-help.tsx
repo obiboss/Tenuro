@@ -17,6 +17,8 @@ function clampPosition(position: Position, element: HTMLElement): Position {
 
 export function GlobalWhatsAppHelp() {
   const pathname = usePathname();
+  const hasInlineHelp = pathname === "/manager/reports" ||
+    pathname === "/manager/register" || pathname === "/manager/subscription";
   const linkRef = useRef<HTMLAnchorElement>(null);
   const dragRef = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null);
   const draggedRef = useRef(false);
@@ -27,6 +29,7 @@ export function GlobalWhatsAppHelp() {
   });
 
   useEffect(() => {
+    if (hasInlineHelp) return;
     const element = linkRef.current;
     if (!element) return;
     try {
@@ -44,7 +47,7 @@ export function GlobalWhatsAppHelp() {
     const keepInView = () => setPosition((current) => current ? clampPosition(current, element) : null);
     window.addEventListener("resize", keepInView);
     return () => window.removeEventListener("resize", keepInView);
-  }, []);
+  }, [hasInlineHelp]);
 
   function finishDrag(pointerId: number) {
     if (dragRef.current?.pointerId !== pointerId) return;
@@ -59,9 +62,8 @@ export function GlobalWhatsAppHelp() {
     if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId);
   }
 
-  // Reports provides an inline support link so the floating control cannot
-  // obscure financial actions or the mobile More menu.
-  if (pathname === "/manager/reports") return null;
+  // These Manager surfaces provide inline help beside the workflow instead.
+  if (hasInlineHelp) return null;
 
   return (
     <a

@@ -13,6 +13,7 @@ export default async function ManagerSubscriptionPage() {
   return (
     <BusinessSubscriptionPanel
       workspaceType="manager"
+      managerPlan={data.managerPlan}
       businessName={data.businessName}
       isOwner={data.isOwner}
       hasAccess={data.hasAccess}

@@ -52,6 +52,7 @@ export async function initializeBusinessSubscriptionAction(
     const parsed = businessSubscriptionCheckoutSchema.parse({
       workspaceType: formData.get("workspaceType"),
       billingInterval: formData.get("billingInterval"),
+      managerPlanTier: formData.get("managerPlanTier") || undefined,
       billingEmail: formData.get("billingEmail"),
     });
     const user = await requireBusinessWorkspaceUser(parsed.workspaceType);
@@ -59,6 +60,7 @@ export async function initializeBusinessSubscriptionAction(
       profileId: user.id,
       workspaceType: parsed.workspaceType,
       billingInterval: parsed.billingInterval,
+      managerPlanTier: parsed.managerPlanTier,
       billingEmail: parsed.billingEmail,
     });
 

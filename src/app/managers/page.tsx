@@ -19,6 +19,7 @@ import {
   BUSINESS_SUBSCRIPTION_PRICES,
   BUSINESS_SUBSCRIPTION_TRIAL_MONTHS,
 } from "@/constants/business-subscription";
+import { MANAGER_STARTER_PLAN } from "@/constants/manager-subscription";
 import styles from "@/components/marketing/marketing.module.css";
 
 const title =
@@ -87,7 +88,7 @@ export default function ManagersLandingPage() {
               from one place.
             </p>
             <div className={styles.heroButtons}>
-              <Link className={styles.primaryButton} href={contact}>
+              <Link className={styles.primaryButton} href="/manager/register">
                 Start 2 months free
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
@@ -214,39 +215,33 @@ export default function ManagersLandingPage() {
               Start with {BUSINESS_SUBSCRIPTION_TRIAL_MONTHS} months free.
             </h2>
             <p>
-              Try the company workspace before choosing monthly or yearly
-              billing. One subscription covers the owner and authorised staff.
+              Try the company workspace before choosing Starter or Premium.
+              One subscription covers the owner and authorised staff.
             </p>
-            <Link className={styles.primaryButton} href={contact}>
+            <Link className={styles.primaryButton} href="/manager/register">
               Start 2 months free
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
           <div className={styles.priceOptions}>
             <article>
-              <span>Monthly</span>
+              <span>Starter · Up to {MANAGER_STARTER_PLAN.unitLimit} units</span>
               <p>
-                <strong>
-                  {money(BUSINESS_SUBSCRIPTION_PRICES.monthly.amountNaira)}
-                </strong>
+                <strong>{money(MANAGER_STARTER_PLAN.amountNaira)}</strong>
                 <small>/ month</small>
               </p>
-              <span>After your free period</span>
+              <span>After your two-month free period</span>
             </article>
             <article>
-              <span>
-                Yearly{" "}
-                <em>
-                  Save {money(BUSINESS_SUBSCRIPTION_ANNUAL_SAVING_NAIRA)} a year
-                </em>
-              </span>
+              <span>Premium · For larger firms</span>
               <p>
-                <strong>
-                  {money(BUSINESS_SUBSCRIPTION_PRICES.annual.amountNaira)}
-                </strong>
-                <small>/ year</small>
+                <strong>{money(BUSINESS_SUBSCRIPTION_PRICES.monthly.amountNaira)}</strong>
+                <small>/ month</small>
               </p>
-              <span>After your free period</span>
+              <span>
+                Or {money(BUSINESS_SUBSCRIPTION_PRICES.annual.amountNaira)} / year.
+                Save {" "}{money(BUSINESS_SUBSCRIPTION_ANNUAL_SAVING_NAIRA)} a year.
+              </span>
             </article>
           </div>
         </section>

@@ -1,5 +1,4 @@
 "use client";
-
 import { useActionState, useEffect, useState } from "react";
 import {
   CalendarClock,
@@ -18,9 +17,10 @@ import {
   type BusinessBillingInterval,
   type BusinessWorkspaceType,
 } from "@/constants/business-subscription";
+import { MANAGER_STARTER_PLAN, type ManagerPlanTier } from "@/constants/manager-subscription";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
+import { ManagerInlineSupport } from "@/components/manager/manager-inline-support";
 type BusinessSubscriptionPanelProps = {
   workspaceType: BusinessWorkspaceType;
   businessName: string;
@@ -33,8 +33,8 @@ type BusinessSubscriptionPanelProps = {
   billingInterval: BusinessBillingInterval | null;
   defaultBillingEmail: string;
   hasPaystackSubscription: boolean;
+  managerPlan?: {tier: ManagerPlanTier | null; unitCount: number | null; starterAvailable: boolean};
 };
-
 function formatNaira(amount: number) {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -42,17 +42,14 @@ function formatNaira(amount: number) {
     maximumFractionDigits: 0,
   }).format(amount);
 }
-
 function formatDate(value: string | null) {
   if (!value) {
     return "Not available";
   }
-
   return new Intl.DateTimeFormat("en-NG", {
     dateStyle: "long",
   }).format(new Date(value));
 }
-
 function useSecureRedirect(redirectUrl: string | undefined) {
   useEffect(() => {
     if (redirectUrl) {
@@ -60,7 +57,6 @@ function useSecureRedirect(redirectUrl: string | undefined) {
     }
   }, [redirectUrl]);
 }
-
 export function BusinessSubscriptionPanel({
   workspaceType,
   businessName,
@@ -73,7 +69,10 @@ export function BusinessSubscriptionPanel({
   billingInterval,
   defaultBillingEmail,
   hasPaystackSubscription,
+  managerPlan,
 }: BusinessSubscriptionPanelProps) {
+  const [selectedTier, setSelectedTier] = useState<ManagerPlanTier>(managerPlan?.tier ?? "premium");
+  const isStarter = workspaceType === "manager" && selectedTier === "starter";
   const [selectedInterval, setSelectedInterval] =
     useState<BusinessBillingInterval>("monthly");
   const [checkoutState, checkoutAction, isCheckingOut] = useActionState(
@@ -84,15 +83,12 @@ export function BusinessSubscriptionPanel({
     manageBusinessSubscriptionAction,
     initialBusinessSubscriptionActionState,
   );
-
   useSecureRedirect(checkoutState.redirectUrl);
   useSecureRedirect(manageState.redirectUrl);
-
   const isPaidPeriod =
     (status === "active" || status === "cancelled") && hasAccess;
   const showCheckout =
     isOwner && !isPaidPeriod && !(status === "trialing" && hasAccess);
-
   return (
     <div className="space-y-6">
       <section className="rounded-card border border-border-soft bg-white p-6 shadow-sm">
@@ -105,7 +101,6 @@ export function BusinessSubscriptionPanel({
               {businessName}
             </h1>
           </div>
-
           <div
             className={`inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-black ${
               hasAccess
@@ -127,7 +122,6 @@ export function BusinessSubscriptionPanel({
                   : "Subscription required"}
           </div>
         </div>
-
         {status === "trialing" && hasAccess ? (
           <div className="mt-6 rounded-card bg-primary-soft p-5">
             <p className="font-black text-text-strong">
@@ -141,12 +135,12 @@ export function BusinessSubscriptionPanel({
             </p>
           </div>
         ) : null}
-
         {isPaidPeriod ? (
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             <div className="rounded-card bg-background p-5">
               <p className="text-sm font-bold text-text-muted">Current plan</p>
               <p className="mt-2 text-lg font-black text-text-strong">
+                {managerPlan?.tier ? `${managerPlan.tier === "starter" ? "Starter" : "Premium"} · ` : ""}
                 {billingInterval === "annual" ? "Yearly" : "Monthly"}
               </p>
             </div>
@@ -160,7 +154,17 @@ export function BusinessSubscriptionPanel({
             </div>
           </div>
         ) : null}
-
+        {workspaceType === "manager" && managerPlan ? (
+          <div className="mt-5 rounded-card border border-border-soft p-5">
+            <p className="font-bold text-text-strong">
+              {managerPlan.unitCount === null ? "Unit usage temporarily unavailable" : `${managerPlan.unitCount} managed units${managerPlan.tier === "starter" ? " / 50" : ""}`}
+            </p>
+            <p className="mt-2 text-sm leading-6 text-text-muted">
+              Every unit counts, including vacant, reserved and inactive units.
+              {managerPlan.tier === "starter" && isPaidPeriod ? " Choose Premium after this paid period ends if you need more than 50 units. Your current plan stays unchanged until then." : ""}
+            </p>
+          </div>
+        ) : null}
         {!hasAccess ? (
           <div className="mt-6 rounded-card bg-danger-soft p-5">
             <p className="font-black text-danger">
@@ -173,7 +177,6 @@ export function BusinessSubscriptionPanel({
           </div>
         ) : null}
       </section>
-
       {!isOwner && !hasAccess ? (
         <section className="rounded-card border border-border-soft bg-white p-6 shadow-sm">
           <div className="flex items-start gap-4">
@@ -192,7 +195,6 @@ export function BusinessSubscriptionPanel({
           </div>
         </section>
       ) : null}
-
       {showCheckout ? (
         <form
           action={checkoutAction}
@@ -202,9 +204,9 @@ export function BusinessSubscriptionPanel({
           <input
             type="hidden"
             name="billingInterval"
-            value={selectedInterval}
+            value={isStarter ? "monthly" : selectedInterval}
           />
-
+          {workspaceType === "manager" ? <input type="hidden" name="managerPlanTier" value={selectedTier} /> : null}
           <div className="flex items-start gap-4">
             <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
               <CreditCard aria-hidden="true" size={22} strokeWidth={2.6} />
@@ -218,8 +220,27 @@ export function BusinessSubscriptionPanel({
               </p>
             </div>
           </div>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {workspaceType === "manager" ? (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2" role="group" aria-label="Company plan">
+              {(["starter", "premium"] as const).map(tier => (
+                <button type="button" key={tier} aria-pressed={selectedTier === tier}
+                  disabled={tier === "starter" && !managerPlan?.starterAvailable}
+                  onClick={() => setSelectedTier(tier)}
+                  className={`min-h-24 rounded-card border p-5 text-left disabled:cursor-not-allowed disabled:opacity-60 ${selectedTier === tier ? "border-primary bg-primary-soft" : "border-border-soft bg-background"}`}>
+                  <span className="block font-black text-text-strong">{tier === "starter" ? "Starter" : "Premium"}</span>
+                  <span className="mt-1 block text-sm text-text-muted">{tier === "starter" ? "Up to 50 units · Monthly" : "For larger firms · Monthly or yearly"}</span>
+                </button>
+              ))}
+              {!managerPlan?.starterAvailable ? <p className="text-sm leading-6 text-text-muted sm:col-span-2">{managerPlan?.unitCount !== null && managerPlan?.unitCount !== undefined && managerPlan.unitCount > 50 ? "This company has more than 50 units. Choose Premium to keep all your records." : "Starter is not available yet. Please contact support or choose Premium."}</p> : null}
+            </div>
+          ) : null}
+          {isStarter ? (
+            <div className="mt-4 rounded-card bg-primary-soft p-5">
+              <p className="text-2xl font-black text-text-strong">{formatNaira(MANAGER_STARTER_PLAN.amountNaira)} <span className="text-sm">/ month</span></p>
+              <p className="mt-2 text-sm text-text-muted">Up to 50 units. No yearly Starter plan.</p>
+            </div>
+          ) : null}
+          <div className={`mt-6 grid gap-4 md:grid-cols-2 ${isStarter ? "hidden" : ""}`}>
             {(
               Object.keys(
                 BUSINESS_SUBSCRIPTION_PRICES,
@@ -227,7 +248,6 @@ export function BusinessSubscriptionPanel({
             ).map((interval) => {
               const price = BUSINESS_SUBSCRIPTION_PRICES[interval];
               const isSelected = selectedInterval === interval;
-
               return (
                 <button
                   key={interval}
@@ -253,7 +273,6 @@ export function BusinessSubscriptionPanel({
               );
             })}
           </div>
-
           <div className="mt-6">
             <Input
               label="Billing email"
@@ -265,7 +284,6 @@ export function BusinessSubscriptionPanel({
               required
             />
           </div>
-
           {checkoutState.message ? (
             <p
               role="alert"
@@ -278,15 +296,13 @@ export function BusinessSubscriptionPanel({
               {checkoutState.message}
             </p>
           ) : null}
-
           <div className="mt-6">
-            <Button type="submit" isLoading={isCheckingOut} fullWidth>
+            <Button type="submit" isLoading={isCheckingOut} disabled={isStarter && !managerPlan?.starterAvailable} fullWidth>
               Continue to secure payment
             </Button>
           </div>
         </form>
       ) : null}
-
       {isOwner && isPaidPeriod && hasPaystackSubscription ? (
         <form
           action={manageAction}
@@ -300,7 +316,6 @@ export function BusinessSubscriptionPanel({
             Update your payment method or stop automatic renewal in Paystack’s
             secure billing page.
           </p>
-
           {manageState.message ? (
             <p
               role="alert"
@@ -313,7 +328,6 @@ export function BusinessSubscriptionPanel({
               {manageState.message}
             </p>
           ) : null}
-
           <div className="mt-5">
             <Button
               type="submit"
@@ -325,6 +339,7 @@ export function BusinessSubscriptionPanel({
           </div>
         </form>
       ) : null}
+      {workspaceType === "manager" ? <ManagerInlineSupport /> : null}
     </div>
   );
 }

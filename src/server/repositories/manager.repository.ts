@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { AppError } from "@/server/errors/app-error";
 import { buildRentReminderWhatsappMessage } from "@/lib/rent-reminder-message";
 import {
   MANAGER_CURRENT_TENANT_STATUSES,
@@ -1285,6 +1286,8 @@ export async function createManagerUnit(
     .single<ManagerUnitRow>();
 
   if (error) {
+    if (error.code === "P0001" && error.message?.startsWith("MANAGER_STARTER_UNIT_LIMIT"))
+      throw new AppError("MANAGER_STARTER_UNIT_LIMIT", "Starter includes up to 50 units. Choose Premium when your current period ends to add more.", 409);
     throw error;
   }
 
