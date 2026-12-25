@@ -215,7 +215,7 @@ export default function ManagersLandingPage() {
               Start with {BUSINESS_SUBSCRIPTION_TRIAL_MONTHS} months free.
             </h2>
             <p>
-              Try the company workspace before choosing Starter or Premium.
+              Try the company workspace before choosing a paid plan.
               One subscription covers the owner and authorised staff.
             </p>
             <Link className={styles.primaryButton} href="/manager/register">
@@ -225,12 +225,12 @@ export default function ManagersLandingPage() {
           </div>
           <div className={styles.priceOptions}>
             <article>
-              <span>Starter · Up to {MANAGER_STARTER_PLAN.unitLimit} units</span>
+              <span>Starter · Coming soon · Up to {MANAGER_STARTER_PLAN.unitLimit} units</span>
               <p>
                 <strong>{money(MANAGER_STARTER_PLAN.amountNaira)}</strong>
                 <small>/ month</small>
               </p>
-              <span>After your two-month free period</span>
+              <span>Checkout is not available yet. Start with 2 months free.</span>
             </article>
             <article>
               <span>Premium · For larger firms</span>

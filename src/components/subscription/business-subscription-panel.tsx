@@ -231,7 +231,7 @@ export function BusinessSubscriptionPanel({
                   <span className="mt-1 block text-sm text-text-muted">{tier === "starter" ? "Up to 50 units · Monthly" : "For larger firms · Monthly or yearly"}</span>
                 </button>
               ))}
-              {!managerPlan?.starterAvailable ? <p className="text-sm leading-6 text-text-muted sm:col-span-2">{managerPlan?.unitCount !== null && managerPlan?.unitCount !== undefined && managerPlan.unitCount > 50 ? "This company has more than 50 units. Choose Premium to keep all your records." : "Starter is not available yet. Please contact support or choose Premium."}</p> : null}
+              {!managerPlan?.starterAvailable ? <p className="text-sm leading-6 text-text-muted sm:col-span-2">{managerPlan?.unitCount !== null && managerPlan?.unitCount !== undefined && managerPlan.unitCount > 50 ? "This company has more than 50 units. Choose Premium to keep all your records." : "Starter checkout is not available yet. Premium remains available."}</p> : null}
             </div>
           ) : null}
           {isStarter ? (
