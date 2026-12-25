@@ -181,6 +181,21 @@ export default function RefundPolicyPage() {
               subscription period.
             </p>
 
+            <p className="mb-4">
+              The two-calendar-month free period requires no payment method and
+              does not lead to an automatic initial charge. A paid subscription
+              begins only after the company owner chooses a plan and completes
+              payment; subsequent renewals follow the selected interval until
+              cancelled.
+            </p>
+            <p className="mb-4">
+              Manager Premium and Developer subscriptions remain ₦70,000 monthly
+              or ₦600,000 yearly. Manager Starter is coming soon at ₦20,000 per
+              month for up to 50 managed units; Starter checkout is not yet
+              available. Existing customer plans, prices and paid access remain
+              unchanged.
+            </p>
+
             <BulletList items={bulletItems.subscription} />
 
             <p className="mt-4">
