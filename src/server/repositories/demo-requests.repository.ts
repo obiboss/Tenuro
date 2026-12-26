@@ -1,4 +1,5 @@
 import "server-only";
+import { AppError } from "@/server/errors/app-error";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -233,6 +234,7 @@ export async function updateDemoRequestStatus(
   params: {
     requestId: string;
     status: DemoRequestStatus;
+    metadata?: Record<string, unknown>;
   },
 ) {
   const now = new Date().toISOString();
@@ -253,6 +255,7 @@ export async function updateDemoRequestStatus(
     .update({
       status: params.status,
       ...statusTimestamps,
+      ...(params.metadata ? {metadata: params.metadata} : {}),
     })
     .eq("id", params.requestId)
     .select(DEMO_REQUEST_SELECT)
@@ -263,4 +266,31 @@ export async function updateDemoRequestStatus(
   }
 
   return data;
+}
+
+export async function getDemoRequestById(supabase: SupabaseClient, requestId: string) {
+  const {data, error} = await supabase.from("demo_requests").select(DEMO_REQUEST_SELECT).eq("id", requestId).single<DemoRequestRow>();
+  if (error) throw error;
+  return data;
+}
+
+export async function createDemoRequestOnce(supabase: SupabaseClient, params: {
+  requestId: string; workspaceType: DemoWorkspaceType; fullName: string; companyName: string;
+  workEmail: string; phoneNumber: string; preferredDate: string; preferredTimeWindow: DemoTimeWindow;
+  message: string | null; sourcePath: string; requestFingerprintHash: string; metadata: Record<string, unknown>;
+}) {
+  const {data, error} = await supabase.rpc("create_demo_request_once", {
+    p_id: params.requestId, p_workspace: params.workspaceType, p_name: params.fullName,
+    p_company: params.companyName, p_email: params.workEmail, p_phone: params.phoneNumber,
+    p_date: params.preferredDate, p_window: params.preferredTimeWindow, p_message: params.message,
+    p_source: params.sourcePath, p_fingerprint: params.requestFingerprintHash, p_metadata: params.metadata,
+  });
+  if (error) {
+    if (error.message === "DEMO_REQUEST_RATE_LIMITED") throw new AppError("DEMO_REQUEST_RATE_LIMITED", "We have received several requests from this device. Please try again later.", 429);
+    if (error.message === "DEMO_REQUEST_RETRY_CONFLICT") throw new AppError("DEMO_REQUEST_RETRY_CONFLICT", "These details differ from your saved request. Refresh the page before making a new request.", 409);
+    if (error.code === "PGRST202" || error.code === "42883") throw new AppError("DEMO_REQUEST_UNAVAILABLE", "Demo requests are temporarily unavailable. Please contact BOPA or try again later.", 503);
+    throw error;
+  }
+  if (!data?.request?.id || typeof data.duplicate !== "boolean") throw new Error("Demo request persistence could not be verified.");
+  return data as {request: DemoRequestRow; duplicate: boolean};
 }

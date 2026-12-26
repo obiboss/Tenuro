@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -161,14 +162,15 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                 Tell us when and how to reach you.
               </h2>
               <p className="mt-2 text-sm font-semibold leading-6 text-text-muted">
-                Complete the short form below. Your preferred time will be
-                confirmed by the BOPA team.
+                Choose how you would like to meet and a preferred time. This is
+                a request, not a confirmed appointment.
               </p>
             </div>
 
             <DemoRequestForm
               defaultWorkspace={defaultWorkspace}
               minimumDate={getLagosDateString()}
+              requestToken={randomUUID()}
             />
           </section>
         </div>

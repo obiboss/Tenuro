@@ -1,5 +1,6 @@
 "use client";
 
+import type { DemoAppointment } from "@/lib/demo-appointment";
 import { useState } from "react";
 import { MessageCircle } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,16 +11,24 @@ export function DemoRequestWhatsAppComposer({
   requesterName,
   requesterPhoneNumber,
   workspaceLabel,
+  appointment,
 }: {
   requesterName: string;
   requesterPhoneNumber: string;
   workspaceLabel: string;
+  appointment?: DemoAppointment | null;
 }) {
   const [message, setMessage] = useState(
     [
       `Hello ${requesterName},`,
       "",
-      `Thank you for requesting a ${workspaceLabel} demonstration. This is the BOPA team contacting you to confirm a suitable time.`,
+      `Thank you for requesting a ${workspaceLabel} demonstration. This is the BOPA team.`,
+      ...(appointment ? [
+        `As agreed: ${new Intl.DateTimeFormat("en-NG", {dateStyle: "full", timeStyle: "short", timeZone: "Africa/Lagos"}).format(new Date(appointment.startsAt))} WAT.`,
+        `Your BOPA representative: ${appointment.representative}.`,
+        appointment.mode === "online" ? `Meeting link: ${appointment.meetingLink}` : `Agreed location: ${appointment.location}`,
+        "Please reply if you need to reschedule.",
+      ] : ["We would like to agree a suitable time and how we will meet. Please let us know what works for you."]),
     ].join("\n"),
   );
   const whatsappUrl = buildWaMeUrl({

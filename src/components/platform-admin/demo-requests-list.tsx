@@ -1,3 +1,7 @@
+import { BOPA_WHATSAPP_NUMBER } from "@/constants/bopa-contact";
+import { buildWaMeUrl } from "@/lib/whatsapp";
+import { readDemoAppointment, readDemoMeetingPreference } from "@/lib/demo-appointment";
+import { DemoAppointmentControls } from "@/components/platform-admin/demo-appointment-controls";
 import {
   CalendarCheck2,
   Mail,
@@ -59,6 +63,8 @@ function NotificationBadge({ request }: { request: DemoRequestRow }) {
 
 function DemoRequestCard({ request }: { request: DemoRequestRow }) {
   const status = statusCopy[request.status];
+  const preference = readDemoMeetingPreference(request.metadata);
+  const appointment = readDemoAppointment(request.metadata);
   const workspaceLabel =
     request.workspace_type === "manager" ? "BOPA Manager" : "BOPA Developer";
   return (
@@ -97,8 +103,20 @@ function DemoRequestCard({ request }: { request: DemoRequestRow }) {
             </div>
           </div>
 
+          <div className="mt-4 rounded-button border border-border-soft bg-white p-4 text-sm leading-6">
+            <p className="font-bold text-text-strong">Meeting preference</p>
+            <p className="mt-1 text-text-muted">{!preference ? "To be agreed (not recorded on this request)" : preference.mode === "online" ? "Online demo requested" : `Office visit requested · ${preference.cityArea || "Area to be agreed"} · coverage not confirmed`}</p>
+            {appointment ? <div className="mt-3 border-t border-border-soft pt-3">
+              <p className="font-bold text-text-strong">Agreed appointment · {formatDateTime(appointment.startsAt)} WAT</p>
+              <p>{appointment.representative} · {appointment.mode === "online" ? "Online" : "Office visit"}</p>
+              <p className="break-words">{appointment.mode === "online" ? appointment.meetingLink : appointment.location}</p>
+            </div> : null}
+          </div>
+          <DemoAppointmentControls requestId={request.id} preferredDate={request.preferred_date} appointment={appointment} />
           <div className="mt-5">
             <DemoRequestWhatsAppComposer
+              key={request.updated_at}
+              appointment={appointment}
               requesterName={request.full_name}
               requesterPhoneNumber={request.phone_number}
               workspaceLabel={workspaceLabel}
@@ -204,6 +222,7 @@ export function DemoRequestsList({
           before marking the demo as scheduled.
         </p>
       </div>
+      <a href={buildWaMeUrl({phoneNumber: BOPA_WHATSAPP_NUMBER, message: "Hello BOPA, I need help with the demo request queue."})} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-button border border-border-soft bg-white px-4 text-sm font-bold text-primary underline underline-offset-4">BOPA support</a>
     </div>
   );
 }

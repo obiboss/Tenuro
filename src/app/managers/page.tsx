@@ -92,17 +92,17 @@ export default function ManagersLandingPage() {
                 Start 2 months free
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
-              <a className={styles.secondaryButton} href="#sample-statement">
-                View sample landlord statement
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
+              <Link className={styles.secondaryButton} href={contact}>
+                Book a Free Demo
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </Link>
             </div>
             <p className={styles.heroFootnote}>
               No payment to begin.<span aria-hidden="true">·</span>
-              <Link href={contact}>
-                Book a Demo
-                <ArrowUpRight size={13} aria-hidden="true" />
-              </Link>
+              <a href="#sample-statement">
+                View sample landlord statement
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
             </p>
           </div>
           <ManagerStatementSample />
@@ -218,10 +218,16 @@ export default function ManagersLandingPage() {
               Try the company workspace before choosing a paid plan.
               One subscription covers the owner and authorised staff.
             </p>
-            <Link className={styles.primaryButton} href="/manager/register">
-              Start 2 months free
-              <ArrowRight size={18} aria-hidden="true" />
-            </Link>
+            <div className={styles.heroButtons}>
+              <Link className={styles.primaryButton} href="/manager/register">
+                Start 2 months free
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <Link className={styles.secondaryButton} href={contact}>
+                Book a Free Demo
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
           <div className={styles.priceOptions}>
             <article>

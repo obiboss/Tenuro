@@ -1,4 +1,5 @@
 import "server-only";
+import { readDemoMeetingPreference } from "@/lib/demo-appointment";
 
 import { Resend } from "resend";
 import type { DemoRequestRow } from "@/server/repositories/demo-requests.repository";
@@ -54,6 +55,11 @@ function getNotificationConfiguration() {
   };
 }
 
+function meetingPreferenceLabel(request: DemoRequestRow) {
+  const p = readDemoMeetingPreference(request.metadata);
+  return !p ? "To be agreed" : p.mode === "online" ? "Online demo requested" : `Office visit requested: ${p.cityArea || "Area to be agreed"} (coverage unconfirmed)`;
+}
+
 function buildTextEmail(request: DemoRequestRow) {
   return [
     `New BOPA ${request.workspace_type === "manager" ? "Manager" : "Developer"} demo request`,
@@ -62,6 +68,7 @@ function buildTextEmail(request: DemoRequestRow) {
     `Company: ${request.company_name}`,
     `Email: ${request.work_email}`,
     `Phone: ${request.phone_number}`,
+    `Meeting preference: ${meetingPreferenceLabel(request)}`,
     `Preferred date: ${formatPreferredDate(request.preferred_date)}`,
     `Preferred time: ${TIME_WINDOW_LABELS[request.preferred_time_window]}`,
     `Additional information: ${request.message || "None provided"}`,
@@ -79,6 +86,7 @@ function buildHtmlEmail(request: DemoRequestRow) {
     ["Company", request.company_name],
     ["Email", request.work_email],
     ["Phone", request.phone_number],
+    ["Meeting preference", meetingPreferenceLabel(request)],
     ["Preferred date", formatPreferredDate(request.preferred_date)],
     ["Preferred time", TIME_WINDOW_LABELS[request.preferred_time_window]],
     ["Additional information", request.message || "None provided"],

@@ -3,9 +3,8 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { normalisePhoneNumber } from "@/lib/phone";
 import {
-  countDemoRequestsForFingerprintSince,
-  createDemoRequest,
-  findRecentOpenDemoRequestByIdentity,
+  createDemoRequestOnce,
+  getDemoRequestById,
   listDemoRequests,
   updateDemoRequestNotification,
   updateDemoRequestStatus,
@@ -17,9 +16,11 @@ import { createSupabaseAdminClient } from "@/server/supabase/admin";
 import type {
   DemoRequestStatus,
   SubmitDemoRequestInput,
+  SaveDemoAppointmentInput,
 } from "@/server/validators/demo-request.schema";
 
-const DEMO_REQUEST_RATE_LIMIT = 5;
+import { submitDemoRequestSchema, saveDemoAppointmentSchema } from "@/server/validators/demo-request.schema";
+import { readDemoAppointment } from "@/lib/demo-appointment";
 
 type DemoRequestFingerprintInput = {
   forwardedFor: string | null;
@@ -142,8 +143,8 @@ async function recordNotificationOutcome(params: {
       requestId: params.requestId,
       status: "not_configured",
     });
-  } catch (error) {
-    console.error("Failed to record demo notification outcome.", error);
+  } catch {
+    console.error("Demo notification outcome could not be recorded.");
   }
 }
 
@@ -151,6 +152,7 @@ export async function submitPublicDemoRequest(params: {
   input: SubmitDemoRequestInput;
   fingerprintHash: string;
 }) {
+  params = {...params, input: submitDemoRequestSchema.parse(params.input)};
   if (params.input.website) {
     return {
       requestId: undefined,
@@ -164,53 +166,22 @@ export async function submitPublicDemoRequest(params: {
   const supabase = createSupabaseAdminClient();
   const workEmail = params.input.workEmail.toLowerCase();
   const phoneNumber = normaliseDemoPhoneNumber(params.input.phoneNumber);
-  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1_000).toISOString();
-  const requestCount = await countDemoRequestsForFingerprintSince(supabase, {
-    fingerprintHash: params.fingerprintHash,
-    createdSince: oneHourAgo,
-  });
-
-  if (requestCount >= DEMO_REQUEST_RATE_LIMIT) {
-    throw new AppError(
-      "DEMO_REQUEST_RATE_LIMITED",
-      "We have received several requests from this device. Please try again later.",
-      429,
-    );
-  }
-
-  const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1_000).toISOString();
-  const existingRequest = await findRecentOpenDemoRequestByIdentity(supabase, {
+  const {request, duplicate} = await createDemoRequestOnce(supabase, {
+    requestId: params.input.requestToken,
     workspaceType: params.input.workspaceType,
-    phoneNumber,
-    workEmail,
-    createdSince: oneDayAgo,
-  });
-
-  if (existingRequest) {
-    return {
-      requestId: existingRequest.id,
-      duplicate: true,
-      ignored: false,
-    };
-  }
-
-  const request = await createDemoRequest(supabase, {
-    workspaceType: params.input.workspaceType,
-    fullName: params.input.fullName,
-    companyName: params.input.companyName,
-    workEmail,
-    phoneNumber,
-    preferredDate: params.input.preferredDate,
+    fullName: params.input.fullName, companyName: params.input.companyName,
+    workEmail, phoneNumber, preferredDate: params.input.preferredDate,
     preferredTimeWindow: params.input.preferredTimeWindow,
     message: params.input.message ?? null,
     sourcePath: `/contact?workspace=${params.input.workspaceType}`,
     requestFingerprintHash: params.fingerprintHash,
-    metadata: {
-      submitted_from: `${params.input.workspaceType}_landing_page`,
-    },
+    metadata: {intake_version: 1, submitted_from: `${params.input.workspaceType}_landing_page`,
+      meeting_preference: {mode: params.input.meetingMode, city_area: params.input.cityArea ?? null}},
   });
+  if (duplicate) return {requestId: request.id, duplicate: true, ignored: false};
 
-  const notificationResult = await sendDemoRequestNotification(request);
+  // The request is already saved. Notification failure must not invite another submission.
+  const notificationResult = await sendDemoRequestNotification(request).catch(() => ({status: "failed" as const, errorMessage: "Notification delivery failed."}));
   await recordNotificationOutcome({
     requestId: request.id,
     result: notificationResult,
@@ -262,5 +233,28 @@ export async function changePlatformAdminDemoRequestStatus(params: {
 
   const supabase = createSupabaseAdminClient();
 
+  if (params.status === "scheduled") {
+    const request = await getDemoRequestById(supabase, params.requestId);
+    if (!readDemoAppointment(request.metadata)) throw new AppError("DEMO_APPOINTMENT_REQUIRED", "Save the agreed time, representative and meeting details first.", 400);
+  }
   return updateDemoRequestStatus(supabase, params);
+}
+
+export async function savePlatformAdminDemoAppointment(input: SaveDemoAppointmentInput) {
+  await requirePlatformAdmin();
+  const parsed = saveDemoAppointmentSchema.parse(input);
+  assertPreferredDateIsAvailable(parsed.date);
+  const startsAt = new Date(`${parsed.date}T${parsed.time}:00+01:00`);
+  if (!Number.isFinite(startsAt.getTime()) || startsAt.getTime() <= Date.now())
+    throw new AppError("INVALID_DEMO_APPOINTMENT", "Choose a future appointment time in WAT.", 400);
+  const supabase = createSupabaseAdminClient();
+  const request = await getDemoRequestById(supabase, parsed.requestId);
+  const appointment = {startsAt: startsAt.toISOString(), representative: parsed.representative,
+    mode: parsed.meetingMode, meetingLink: parsed.meetingMode === "online" ? parsed.meetingLink : null,
+    location: parsed.meetingMode === "office_visit" ? parsed.location : null,
+    confirmed_with_requester: true, updated_at: new Date().toISOString()};
+  const previousMetadata = request.metadata && typeof request.metadata === "object" && !Array.isArray(request.metadata)
+    ? request.metadata : {legacy_metadata: request.metadata};
+  return updateDemoRequestStatus(supabase, {requestId: parsed.requestId, status: "scheduled",
+    metadata: {...previousMetadata, appointment}});
 }

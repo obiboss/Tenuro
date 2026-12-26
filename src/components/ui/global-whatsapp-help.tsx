@@ -18,7 +18,8 @@ function clampPosition(position: Position, element: HTMLElement): Position {
 export function GlobalWhatsAppHelp() {
   const pathname = usePathname();
   const hasInlineHelp = pathname === "/manager/reports" ||
-    pathname === "/manager/register" || pathname === "/manager/subscription";
+    pathname === "/manager/register" || pathname === "/manager/subscription" || pathname === "/contact" ||
+    pathname === "/admin/demo-requests";
   const linkRef = useRef<HTMLAnchorElement>(null);
   const dragRef = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null);
   const draggedRef = useRef(false);
@@ -62,7 +63,7 @@ export function GlobalWhatsAppHelp() {
     if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId);
   }
 
-  // These Manager surfaces provide inline help beside the workflow instead.
+  // These workflow pages provide inline help instead.
   if (hasInlineHelp) return null;
 
   return (

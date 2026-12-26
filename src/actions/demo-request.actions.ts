@@ -14,11 +14,13 @@ import {
 import {
   buildDemoRequestFingerprint,
   changePlatformAdminDemoRequestStatus,
+  savePlatformAdminDemoAppointment,
   submitPublicDemoRequest,
 } from "@/server/services/demo-request.service";
 import {
   submitDemoRequestSchema,
   updateDemoRequestStatusSchema,
+  saveDemoAppointmentSchema,
 } from "@/server/validators/demo-request.schema";
 
 function readFormText(formData: FormData, name: string) {
@@ -33,6 +35,9 @@ export async function submitDemoRequestAction(
 ): Promise<DemoRequestActionState> {
   try {
     const parsed = submitDemoRequestSchema.parse({
+      requestToken: readFormText(formData, "requestToken"),
+      meetingMode: readFormText(formData, "meetingMode"),
+      cityArea: readFormText(formData, "cityArea"),
       workspaceType: readFormText(formData, "workspaceType"),
       fullName: readFormText(formData, "fullName"),
       companyName: readFormText(formData, "companyName"),
@@ -54,12 +59,14 @@ export async function submitDemoRequestAction(
       fingerprintHash,
     });
 
+    if (result.ignored || !result.requestId)
+      return {ok: false, message: "Your request could not be submitted. Please try again."};
     return {
       ok: true,
-      message: result.duplicate
-        ? "We already have your recent demo request. The BOPA team will contact you to confirm a suitable time."
-        : "Your demo request has been received. The BOPA team will contact you to confirm a suitable time.",
+      message: "Demo request received. We’ll confirm your time and how we’ll meet.",
       requestId: result.requestId,
+      workspaceType: parsed.workspaceType,
+      duplicate: result.duplicate,
     };
   } catch (error) {
     const details = getActivityErrorDetails(error);
@@ -78,7 +85,6 @@ export async function submitDemoRequestAction(
             ? workspaceType
             : "unknown",
         error_code: details.code,
-        error_message: details.message,
       },
     });
 
@@ -102,7 +108,7 @@ export async function updateDemoRequestStatusAction(
       status: readFormText(formData, "status"),
     });
 
-    await changePlatformAdminDemoRequestStatus(parsed);
+    const saved = await changePlatformAdminDemoRequestStatus(parsed);
 
     revalidatePath("/admin");
     revalidatePath("/admin/demo-requests");
@@ -110,6 +116,7 @@ export async function updateDemoRequestStatusAction(
     return {
       ok: true,
       message: "Demo request updated.",
+      updatedAt: saved.updated_at,
     };
   } catch (error) {
     const result = errorResult(error);
@@ -118,5 +125,23 @@ export async function updateDemoRequestStatusAction(
       ok: false,
       message: result.message,
     };
+  }
+}
+
+export async function saveDemoAppointmentAction(
+  _previousState: PlatformAdminDemoRequestActionState,
+  formData: FormData,
+): Promise<PlatformAdminDemoRequestActionState> {
+  try {
+    const parsed = saveDemoAppointmentSchema.parse(Object.fromEntries(
+      ["requestId", "date", "time", "representative", "meetingMode", "meetingLink", "location", "confirmed"].map(name => [name, readFormText(formData, name)]),
+    ));
+    const saved = await savePlatformAdminDemoAppointment(parsed);
+    revalidatePath("/admin");
+    revalidatePath("/admin/demo-requests");
+    return {ok: true, message: "Appointment saved. No message was sent automatically.", updatedAt: saved.updated_at};
+  } catch (error) {
+    const result = errorResult(error);
+    return {ok: false, message: result.message};
   }
 }

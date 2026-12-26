@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { updateDemoRequestStatusAction } from "@/actions/demo-request.actions";
 import { initialPlatformAdminDemoRequestActionState } from "@/actions/demo-request.state";
 import { ActionResultToast } from "@/components/ui/action-result-toast";
@@ -29,6 +30,15 @@ export function DemoRequestStatusControls({
     updateDemoRequestStatusAction,
     initialPlatformAdminDemoRequestActionState,
   );
+  const router = useRouter();
+  const refreshed = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (state.ok && state.updatedAt && refreshed.current !== state.updatedAt) {
+      refreshed.current = state.updatedAt;
+      router.refresh();
+    }
+  }, [state.ok, state.updatedAt, router]);
+
 
   return (
     <form action={action} className="space-y-3">
@@ -49,6 +59,7 @@ export function DemoRequestStatusControls({
       </label>
 
       <select
+        key={currentStatus}
         id={`demo-request-status-${requestId}`}
         name="status"
         defaultValue={currentStatus}

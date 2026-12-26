@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { CheckCircle2, MessageCircle, Send } from "lucide-react";
 import { submitDemoRequestAction } from "@/actions/demo-request.actions";
 import { initialDemoRequestActionState } from "@/actions/demo-request.state";
@@ -52,18 +52,22 @@ function getFieldError(
 export function DemoRequestForm({
   defaultWorkspace,
   minimumDate,
+  requestToken,
 }: {
   defaultWorkspace: DemoWorkspaceType;
   minimumDate: string;
+  requestToken: string;
 }) {
+  const [values, setValues] = useState({workspaceType: defaultWorkspace as string, fullName: "", companyName: "", workEmail: "", phoneNumber: "", preferredDate: "", preferredTimeWindow: "", message: "", meetingMode: "online", cityArea: ""});
+  const update = (name: keyof typeof values, value: string) => setValues(previous => ({...previous, [name]: value}));
   const [state, action, isPending] = useActionState(
     submitDemoRequestAction,
     initialDemoRequestActionState,
   );
 
   if (state.ok) {
-    const workspaceLabel =
-      defaultWorkspace === "manager" ? "BOPA Manager" : "BOPA Developer";
+    const submittedWorkspace = state.workspaceType ?? defaultWorkspace;
+    const workspaceLabel = submittedWorkspace === "manager" ? "BOPA Manager" : "BOPA Developer";
     const whatsappUrl = buildWaMeUrl({
       phoneNumber: BOPA_WHATSAPP_NUMBER,
       message: [
@@ -83,13 +87,14 @@ export function DemoRequestForm({
         </div>
 
         <h2 className="mt-6 text-2xl font-black tracking-tight text-text-strong">
-          Your demo request has been received
+          Demo request received.
         </h2>
 
         <p className="mt-3 text-base font-semibold leading-7 text-text-normal">
-          {state.message}
+          We’ll confirm your time and how we’ll meet.
         </p>
 
+        {state.duplicate ? <p className="mt-3 text-sm leading-6 text-text-muted">Your earlier request is already saved. Its original preferences remain unchanged.</p> : null}
         <p className="mt-3 text-sm leading-6 text-text-muted">
           Please keep an eye on the email address and phone number you provided.
           Your requested time is not confirmed until the BOPA team contacts you.
@@ -112,11 +117,11 @@ export function DemoRequestForm({
           </a>
 
           <Link
-            href={defaultWorkspace === "manager" ? "/managers" : "/developers"}
+            href={submittedWorkspace === "manager" ? "/managers" : "/developers"}
             className="inline-flex min-h-12 items-center justify-center rounded-button bg-primary px-5 py-3 text-base font-bold text-white shadow-soft transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             Return to BOPA{" "}
-            {defaultWorkspace === "manager" ? "Manager" : "Developer"}
+            {submittedWorkspace === "manager" ? "Manager" : "Developer"}
           </Link>
 
         </div>
@@ -125,7 +130,8 @@ export function DemoRequestForm({
   }
 
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form action={action} onReset={event => event.preventDefault()} className="space-y-5" noValidate>
+      <input type="hidden" name="requestToken" value={requestToken} />
       {state.message ? (
         <div
           role="alert"
@@ -139,7 +145,8 @@ export function DemoRequestForm({
         label="What would you like to see?"
         name="workspaceType"
         options={workspaceOptions}
-        defaultValue={defaultWorkspace}
+        value={values.workspaceType}
+        onChange={event => update("workspaceType", event.target.value)}
         error={getFieldError(state.fieldErrors, "workspaceType")}
         required
       />
@@ -148,6 +155,8 @@ export function DemoRequestForm({
         <Input
           label="Full name"
           name="fullName"
+          value={values.fullName}
+          onChange={event => update("fullName", event.target.value)}
           autoComplete="name"
           placeholder="Your full name"
           error={getFieldError(state.fieldErrors, "fullName")}
@@ -157,6 +166,8 @@ export function DemoRequestForm({
         <Input
           label="Company or business name"
           name="companyName"
+          value={values.companyName}
+          onChange={event => update("companyName", event.target.value)}
           autoComplete="organization"
           placeholder="Your company name"
           error={getFieldError(state.fieldErrors, "companyName")}
@@ -168,6 +179,8 @@ export function DemoRequestForm({
         <Input
           label="Work email"
           name="workEmail"
+          value={values.workEmail}
+          onChange={event => update("workEmail", event.target.value)}
           type="email"
           inputMode="email"
           autoComplete="email"
@@ -179,6 +192,8 @@ export function DemoRequestForm({
         <Input
           label="WhatsApp or phone number"
           name="phoneNumber"
+          value={values.phoneNumber}
+          onChange={event => update("phoneNumber", event.target.value)}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
@@ -189,10 +204,26 @@ export function DemoRequestForm({
         />
       </div>
 
+      <fieldset className="rounded-card border border-border-soft bg-background/60 p-5">
+        <legend className="px-1 text-base font-bold text-text-strong">How would you like to meet?</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[{value: "online", label: "Online demo", detail: "Join by video call"}, {value: "office_visit", label: "Request an office visit", detail: "Subject to coverage and availability"}].map(option => (
+            <label key={option.value} className={`flex min-h-20 cursor-pointer items-start gap-3 rounded-button border p-4 ${values.meetingMode === option.value ? "border-primary bg-primary-soft" : "border-border-soft bg-white"}`}>
+              <input type="radio" name="meetingMode" value={option.value} checked={values.meetingMode === option.value} onChange={event => update("meetingMode", event.target.value)} className="mt-1 size-4 shrink-0 accent-primary" />
+              <span><span className="block text-sm font-bold text-text-strong">{option.label}</span><span className="mt-1 block text-sm leading-5 text-text-muted">{option.detail}</span></span>
+            </label>
+          ))}
+        </div>
+        {getFieldError(state.fieldErrors, "meetingMode") ? <p className="mt-3 text-sm text-danger">{getFieldError(state.fieldErrors, "meetingMode")}</p> : null}
+        {values.meetingMode === "office_visit" ? <div className="mt-4"><Input label="City or area" name="cityArea" value={values.cityArea} onChange={event => update("cityArea", event.target.value)} maxLength={160} required placeholder="For example, Ikeja, Lagos" helperText="City or area only. Coverage and the exact meeting location will be agreed with you." error={getFieldError(state.fieldErrors, "cityArea")} /></div> : null}
+      </fieldset>
+
       <div className="grid gap-5 md:grid-cols-2">
         <Input
           label="Preferred demo date"
           name="preferredDate"
+          value={values.preferredDate}
+          onChange={event => update("preferredDate", event.target.value)}
           type="date"
           min={minimumDate}
           error={getFieldError(state.fieldErrors, "preferredDate")}
@@ -200,8 +231,10 @@ export function DemoRequestForm({
         />
 
         <Select
-          label="Preferred time"
+          label="Preferred time period (WAT)"
           name="preferredTimeWindow"
+          value={values.preferredTimeWindow}
+          onChange={event => update("preferredTimeWindow", event.target.value)}
           options={timeWindowOptions}
           error={getFieldError(state.fieldErrors, "preferredTimeWindow")}
           required
@@ -210,7 +243,9 @@ export function DemoRequestForm({
 
       <Textarea
         label="What would you like us to focus on?"
-        name="message"
+          name="message"
+          value={values.message}
+          onChange={event => update("message", event.target.value)}
         rows={4}
         maxLength={1_000}
         placeholder="Optional — tell us about your properties, estates, team, or the main problem you want BOPA to solve."
@@ -234,13 +269,16 @@ export function DemoRequestForm({
 
       <p className="text-sm leading-6 text-text-muted">
         By submitting this request, you agree that BOPA may contact you about
-        the demonstration. Your preferred time will be confirmed with you.
+        the demonstration. Your preferred date, time and meeting format are not confirmed until we contact you.
       </p>
 
       <Button type="submit" fullWidth disabled={isPending}>
         <Send aria-hidden="true" size={18} strokeWidth={2.6} />
         {isPending ? "Sending your request..." : "Request My Demo"}
       </Button>
+      <a href={buildWaMeUrl({phoneNumber: BOPA_WHATSAPP_NUMBER, message: "Hello BOPA, I would like help requesting a demonstration."})} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-button border border-border-soft px-4 py-3 text-sm font-bold text-primary underline underline-offset-4">
+        <MessageCircle aria-hidden="true" size={18} />Need help? WhatsApp BOPA
+      </a>
     </form>
   );
 }
