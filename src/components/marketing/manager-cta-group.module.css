@@ -1,0 +1,81 @@
+.group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: min(100%, 490px);
+  margin-top: 28px;
+}
+
+.button {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  margin: 0;
+  padding: 15px 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 24px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+
+.button svg { flex: 0 0 auto; }
+.trial {
+  color: #fff;
+  background: linear-gradient(135deg, #285dd6, #1944a9);
+  box-shadow: inset 0 1px 0 #ffffff30, 0 5px 12px #1944a91c;
+}
+.demo {
+  color: #133c58;
+  border-color: #8eaebd;
+  background: linear-gradient(115deg, #f3f7ff 0%, #fff 48%, #e8f4f0 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 5px 12px #153e5514;
+}
+.demo::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 0 #247c821f;
+}
+.calendar { color: #17675f; }
+.button:focus-visible {
+  outline: 3px solid #2457cc;
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .button:hover { transform: translateY(-2px); }
+  .trial:hover { box-shadow: inset 0 1px 0 #ffffff30, 0 8px 20px #1944a933; }
+  .demo:hover { border-color: #357d86; box-shadow: inset 0 1px 0 #fff, 0 8px 20px #153e5526; }
+}
+.button:active { transform: translateY(0); box-shadow: inset 0 2px 4px #122b401c; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .group[data-attention="played"] .demo::after { animation: invitation 2400ms ease-out 500ms 2; }
+  .group[data-attention="played"] .calendar { animation: calendar-accent 2400ms ease-in-out 500ms 2; }
+}
+@keyframes invitation {
+  0%, 100% { box-shadow: 0 0 0 0 #247c8200; }
+  35% { box-shadow: 0 0 0 5px #247c821c, 0 8px 24px #2457cc12; }
+  75% { box-shadow: 0 0 0 9px #247c8200; }
+}
+@keyframes calendar-accent {
+  0%, 100% { color: #17675f; }
+  40% { color: #2457cc; }
+}
+@media (max-width: 1100px) and (min-width: 769px), (max-width: 540px) {
+  .group { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button { transition: none; }
+  .button:hover, .button:active { transform: none; }
+}

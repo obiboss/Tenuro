@@ -13,6 +13,7 @@ import {
   MarketingFooter,
   MarketingSupportStyle,
 } from "@/components/marketing/marketing-shell";
+import { ManagerCtaGroup } from "@/components/marketing/manager-cta-group";
 import { ManagerStatementSample } from "@/components/marketing/manager-statement-sample";
 import {
   BUSINESS_SUBSCRIPTION_ANNUAL_SAVING_NAIRA,
@@ -21,6 +22,8 @@ import {
 } from "@/constants/business-subscription";
 import { MANAGER_STARTER_PLAN } from "@/constants/manager-subscription";
 import styles from "@/components/marketing/marketing.module.css";
+
+import managerStyles from "./manager-landing.module.css";
 
 const title =
   "Property Management Software for Landlord Reporting | BOPA Manager";
@@ -75,7 +78,7 @@ export default function ManagersLandingPage() {
       <MarketingSupportStyle />
       <MarketingHeader manager />
       <main>
-        <section className={`${styles.container} ${styles.managerHero}`}>
+        <section className={`${styles.container} ${styles.managerHero} ${managerStyles.hero}`}>
           <div className={styles.managerHeroCopy}>
             <p className={styles.eyebrow}>
               <span />
@@ -87,16 +90,7 @@ export default function ManagersLandingPage() {
               expenses and remittances, and send each landlord a clear statement
               from one place.
             </p>
-            <div className={styles.heroButtons}>
-              <Link className={styles.primaryButton} href="/manager/register">
-                Start 2 months free
-                <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-              <Link className={styles.secondaryButton} href={contact}>
-                Book a Free Demo
-                <ArrowUpRight size={18} aria-hidden="true" />
-              </Link>
-            </div>
+            <ManagerCtaGroup />
             <p className={styles.heroFootnote}>
               No payment to begin.<span aria-hidden="true">·</span>
               <a href="#sample-statement">
@@ -206,7 +200,7 @@ export default function ManagersLandingPage() {
           </div>
         </section>
         <section
-          className={`${styles.container} ${styles.pricingSection}`}
+          className={`${styles.container} ${styles.pricingSection} ${managerStyles.pricing}`}
           aria-labelledby="manager-pricing"
         >
           <div>
@@ -218,16 +212,7 @@ export default function ManagersLandingPage() {
               Try the company workspace before choosing a paid plan.
               One subscription covers the owner and authorised staff.
             </p>
-            <div className={styles.heroButtons}>
-              <Link className={styles.primaryButton} href="/manager/register">
-                Start 2 months free
-                <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-              <Link className={styles.secondaryButton} href={contact}>
-                Book a Free Demo
-                <ArrowUpRight size={18} aria-hidden="true" />
-              </Link>
-            </div>
+            <ManagerCtaGroup />
           </div>
           <div className={styles.priceOptions}>
             <article>
